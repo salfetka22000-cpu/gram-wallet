@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GRAM Wallet</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080b12;color:#f5f7fb;font-family:Arial,sans-serif;padding:22px 18px 34px}
+.top{display:flex;justify-content:space-between;align-items:center;color:#aab4c5;font-size:14px}.logo{font-weight:700;color:white;font-size:18px}
+.card{margin-top:26px;border-radius:25px;padding:24px 22px 22px;min-height:205px;background:radial-gradient(circle at 85% 12%,#48a8ff 0,#1665bd 28%,#07346e 65%,#061b3b 100%);box-shadow:0 16px 42px #006dff33;position:relative;overflow:hidden}
+.card:after{content:"";position:absolute;width:220px;height:220px;border:1px solid #ffffff22;border-radius:50%;right:-65px;top:50px;box-shadow:0 0 0 24px #ffffff08,0 0 0 50px #ffffff06}
+.brand{font-size:13px;letter-spacing:2px;color:#d7eaff}.balance{font-size:36px;font-weight:700;margin:30px 0 8px}.muted{color:#c6ddf7;font-size:13px}.owner{margin-top:18px;font-size:15px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.action{border:0;border-radius:15px;padding:16px;background:#172235;color:white;font-size:15px;font-weight:600}.action.primary{background:#1677e8}
+.tabs{display:flex;gap:24px;border-bottom:1px solid #202a3a;margin-top:30px;padding-bottom:13px;color:#8f9bae}.tabs .active{color:white;border-bottom:2px solid #2588ff;padding-bottom:13px;margin-bottom:-15px}
+.section{margin-top:22px;font-size:17px;font-weight:700}.empty{color:#8793a7;text-align:center;padding:35px 10px;font-size:14px}.note{font-size:11px;color:#6e7a8d;text-align:center;margin-top:28px}
+</style></head>
+<body>
+<div class="top"><div class="logo">👛 GRAM Wallet</div><div id="status">виртуальный кошелёк</div></div>
+<div class="card"><div class="brand">GRAM WALLET</div><div class="balance">0 <span style="font-size:17px">GRAM</span></div><div class="muted">Доступный баланс</div><div class="owner" id="owner">GRAM User</div></div>
+<div class="actions"><button class="action primary" onclick="hint('Пополнение выполняется виртуальными командами бота.')">＋ Пополнить</button><button class="action" onclick="hint('Переводы доступны через чеки в групповых чатах.')">↗ Отправить</button></div>
+<div class="tabs"><span class="active">Транзакции</span><span>Коллекции</span></div>
+<div class="section">История операций</div><div class="empty">Пока нет транзакций</div>
+<div class="note">GRAM — внутренняя виртуальная единица. Не криптовалюта, не имеет денежной стоимости и не подлежит обмену.</div>
+<script>
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();const u=tg.initDataUnsafe?.user;if(u)document.getElementById('owner').textContent=u.first_name||'GRAM User'}
+function hint(t){if(tg?.showAlert)tg.showAlert(t);else alert(t)}
+</script></body></html>
