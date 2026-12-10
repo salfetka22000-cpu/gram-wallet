@@ -1,11 +1,15 @@
 import os, re, uuid
 from aiogram import Bot, Dispatcher, F
+from aiogram.client.default import DefaultBotProperties
 from aiogram.filters import Command, CommandStart
 from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from . import db
 
-bot = Bot(os.environ["BOT_TOKEN"])
+bot = Bot(
+    token=os.environ["BOT_TOKEN"],
+    default=DefaultBotProperties(parse_mode="HTML"),
+)
 dp = Dispatcher()
 
 def amount_int(raw):
