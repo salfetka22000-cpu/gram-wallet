@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08080c">
+<title>GRAM Wallet</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#08080c;--panel:#17171d;--stroke:#303039;--blue:#1685f8;--muted:#92929d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#f7f7fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;color:#a6a6b0;font-size:14px;margin:6px 2px 24px}
+.logo{font-size:18px;font-weight:700;color:white}
+.heading{font-size:23px;font-weight:700;margin:4px 2px 16px}
+.card{position:relative;isolation:isolate;overflow:hidden;border-radius:29px;padding:28px 23px 24px;min-height:245px;background:linear-gradient(118deg,#49aaff 0%,#2184e8 48%,#0b59b5 100%);box-shadow:0 12px 38px #1688ff45}
+
+.card:before{content:"";position:absolute;inset:-35%;z-index:0;pointer-events:none;background:linear-gradient(112deg,transparent 39%,#ffffff08 46%,#ffffff55 50%,#ffffff08 54%,transparent 61%);transform:translateX(-75%) rotate(-12deg);animation:cardLightSweep 5.5s ease-in-out infinite}
+@keyframes cardLightSweep{0%,25%{transform:translateX(-75%) rotate(-12deg)}75%,100%{transform:translateX(75%) rotate(-12deg)}}
+.card>*{position:relative;z-index:1}
+
+.card:after{content:"";position:absolute;z-index:-1;width:210px;height:210px;border:1px solid #ffffff25;border-radius:50%;right:-65px;top:35px;box-shadow:0 0 0 22px #ffffff09,0 0 0 48px #ffffff06,0 0 0 75px #ffffff04}
+.card-label{display:none}
+.balance-line{display:flex;align-items:center;gap:12px;margin:50px 0 2px;position:relative}
+
+.diamond{animation:diamondGlow 2.4s ease-in-out infinite;position:relative}
+@keyframes diamondGlow{0%,100%{filter:drop-shadow(0 1px 4px #bdeaff70) brightness(1)}50%{filter:drop-shadow(0 0 13px #e4faff) brightness(1.5)}}
+
+.diamond{font-size:35px;line-height:1;display:inline-block;filter:drop-shadow(0 2px 5px #003d9a80);position:relative}
+.balance{font-size:42px;font-weight:780;margin:0;letter-spacing:-1.3px}
+.balance small{font-size:19px;font-weight:600;letter-spacing:0}
+.usd{font-size:17px;color:#e0efff;margin-left:47px}
+.owner{margin-top:30px;font-size:15px;font-weight:750;letter-spacing:2.2px;overflow-wrap:anywhere}
+.card-qr{position:absolute;right:17px;top:72px;width:92px;text-align:center;z-index:2}
+#walletQr{width:66px;height:66px;background:#fff;border:4px solid #e8f4ff;border-radius:10px;padding:3px;margin:0 auto;display:grid;place-items:center;cursor:pointer}
+#walletQr img,#walletQr canvas{width:100%!important;height:100%!important}
+.wallet-code{font-size:8px;line-height:1.25;letter-spacing:.7px;color:#d9edff;margin-top:7px;overflow-wrap:anywhere;cursor:pointer}
+.qr-hint{font-size:8px;color:#d4eaff;margin-top:3px;opacity:.85}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 27px}
+.action{border:1px solid #8cc4ff;border-radius:18px;padding:17px 8px;background:#4b9bf0;color:white;font-size:16px;font-weight:700}
+.action:active{transform:scale(.985)}
+.tabs{display:flex;background:#17171d;border:1px solid var(--stroke);border-radius:18px;padding:5px;margin-bottom:23px}
+.tab{flex:1;text-align:center;padding:13px 5px;color:#8f8f99;font-weight:650;border-radius:14px}
+.tab.active{background:#3a3a43;color:white;box-shadow:inset 0 0 0 1px #62626c}
+.section-title{font-size:20px;font-weight:700;margin:0 2px 13px}
+.tx{display:flex;align-items:center;gap:13px;background:var(--panel);border:1px solid #2b2b34;border-radius:19px;padding:15px 14px;margin-bottom:11px}
+.tx-icon{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#1685f8;font-size:24px;flex-shrink:0}
+.tx-body{min-width:0;flex:1}
+.tx-title{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-date{font-size:13px;color:var(--muted);margin-top:5px}
+.tx-amount{font-weight:750;white-space:nowrap;font-size:16px}
+.positive{color:#65d99a}.negative{color:#ff8585}
+.empty{text-align:center;color:var(--muted);padding:30px 12px;background:var(--panel);border:1px solid #292932;border-radius:18px}
+.note{font-size:11px;line-height:1.5;color:#777783;text-align:center;margin:24px 8px 0}
+#error{display:none;margin:12px 0;padding:13px;border-radius:12px;background:#3a2024;color:#ffb6bd;font-size:14px}
+.loading{color:#d7e5f5}
+
+.address-backdrop{position:fixed;inset:0;background:#000b;z-index:20;display:none;align-items:flex-end}
+.address-backdrop.open{display:flex}
+.address-sheet{width:100%;background:#1b1b21;border:1px solid #34343d;border-bottom:0;border-radius:28px 28px 0 0;padding:16px 22px calc(28px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -18px 55px #0009;max-height:88vh;overflow:auto}
+.sheet-handle{width:38px;height:5px;border-radius:9px;background:#666670;margin:0 auto 24px}
+.address-title{font-size:23px;font-weight:750;margin:0 0 12px}
+.address-subtitle{font-size:15px;line-height:1.4;color:#92929d;margin:0 0 24px}
+.address-qr{width:210px;height:210px;background:#fff;border-radius:24px;padding:12px;margin:0 auto 24px;display:grid;place-items:center}
+.address-qr img,.address-qr canvas{width:100%!important;height:100%!important}
+.address-value{background:#26262e;border:1px solid #3b3b45;border-radius:17px;padding:15px 13px;color:#d5d5df;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;margin-bottom:17px}
+.copy-address{width:100%;border:1px solid #8cc4ff;border-radius:18px;padding:16px 10px;background:#4b9bf0;color:#fff;font-size:17px;font-weight:750}
+.address-disclaimer{font-size:11px;color:#8f8f99;line-height:1.45;margin:13px 8px 0}
+
+</style>
+</head>
+<body>
+<div class="top"><div class="logo">👛 GRAM Wallet</div><div>мини-приложение</div></div>
+<div class="heading">Кошелёк</div>
+<div id="error"></div>
+<div class="card">
+  <div class="balance-line">
+    <span class="diamond" aria-label="Переливающийся бриллиант">💎</span>
+    <div class="balance"><span id="balance">—</span> <small>GRAM</small></div>
+  </div>
+  <div class="usd" id="usd">$0.00</div>
+  <button class="card-qr" type="button" onclick="openWalletAddress()" aria-label="Открыть QR-код и адрес кошелька" style="border:0;background:transparent;padding:0;color:inherit"><div id="walletQr"></div><div class="wallet-code" id="walletCode">GRAM WALLET</div><div class="qr-hint">QR / адрес</div></button>
+  <div class="owner" id="owner">ЗАГРУЗКА…</div>
+</div>
+<div class="actions">
+  <button class="action" onclick="showInfo('Пополнение виртуального баланса выполняется командами бота.')">Пополнить</button>
+  <button class="action" onclick="showInfo('Для передачи виртуальных GRAM создайте чек командой /check в чате.')">Отправить</button>
+</div>
+<div class="tabs"><div class="tab active" id="transactionsTab">Транзакции</div><div class="tab" id="collectionsTab" onclick="showInfo('Коллекции появятся в следующем обновлении.')">Коллекции</div></div>
+<div class="section-title">История операций</div>
+<div id="history"><div class="empty loading">Загружаем историю…</div></div>
+
+<div class="address-backdrop" id="addressModal" onclick="if(event.target===this)closeWalletAddress()">
+  <section class="address-sheet" role="dialog" aria-modal="true" aria-labelledby="addressTitle">
+    <div class="sheet-handle"></div>
+    <h2 class="address-title" id="addressTitle">Ваш адрес кошелька</h2>
+    <p class="address-subtitle">Используйте этот QR-код и виртуальный ID для получения GRAM внутри приложения</p>
+    <div class="address-qr" id="largeWalletQr"></div>
+    <div class="address-value" id="fullWalletAddress">Загрузка…</div>
+    <button class="copy-address" type="button" onclick="copyWalletAddress()">Копировать адрес</button>
+    <p class="address-disclaimer">Это внутренний идентификатор виртуального GRAM-кошелька, а не адрес блокчейна TON. Он не принимает криптовалюту или реальные платежи.</p>
+  </section>
+</div>
+
+<div class="note">GRAM — виртуальная игровая единица. Сумма в USD показана только по условному курсу 1 GRAM = $0.75 и не означает реальную денежную стоимость или возможность обмена.</div>
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+function showInfo(message) {
+  if (tg?.showAlert) tg.showAlert(message); else alert(message);
+}
+let currentWalletAddress = '';
+function openWalletAddress() {
+  if (!currentWalletAddress) { showInfo('Адрес кошелька ещё загружается.'); return; }
+  const modal=document.getElementById('addressModal');
+  modal.classList.add('open');
+  document.body.style.overflow='hidden';
+  const qr=document.getElementById('largeWalletQr');
+  qr.innerHTML='';
+  if (window.QRCode) new QRCode(qr,{text:'GRAM-WALLET:'+currentWalletAddress,width:186,height:186,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+}
+function closeWalletAddress() {
+  document.getElementById('addressModal').classList.remove('open');
+  document.body.style.overflow='';
+}
+async function copyWalletAddress() {
+  try {
+    await navigator.clipboard.writeText(currentWalletAddress);
+    if (tg?.showAlert) tg.showAlert('Виртуальный адрес скопирован');
+    else showInfo('Виртуальный адрес скопирован');
+  } catch(e) {
+    showInfo(currentWalletAddress);
+  }
+}
+function showError(message) {
+  const box=document.getElementById('error'); box.textContent=message; box.style.display='block';
+}
+function dateLabel(value) {
+  try { return new Date(value).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+  catch(e) { return ''; }
+}
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+async function loadWallet() {
+  if (!tg?.initData) {
+    showError('Откройте кошелёк через кнопку «Открыть кошелёк» в Telegram-боте.');
+    document.getElementById('history').innerHTML='<div class="empty">Нет данных для отображения</div>';
+    return;
+  }
+  const headers={'Authorization':'tma '+tg.initData};
+  try {
+    const [meRes,txRes]=await Promise.all([
+      fetch('/api/me',{headers}),
+      fetch('/api/transactions',{headers})
+    ]);
+    if (!meRes.ok || !txRes.ok) throw new Error('Не удалось проверить Telegram-сессию. Закройте приложение и откройте его снова из бота.');
+    const me=await meRes.json(), txs=await txRes.json();
+    const gramBalance = Number(me.balance) || 0;
+    document.getElementById('balance').textContent=gramBalance.toLocaleString('ru-RU');
+    document.getElementById('usd').textContent='$' + (gramBalance * 0.75).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+    document.getElementById('owner').textContent=(me.name||'GRAM User').toUpperCase();
+    const walletIdentity = String(me.telegram_id || me.id || me.username || me.name || 'GRAM-USER');
+    const walletCode = 'GRAM-' + walletIdentity.replace(/[^a-z0-9]/gi,'').toUpperCase().slice(-8).padStart(4,'0');
+    currentWalletAddress = walletCode;
+    document.getElementById('walletCode').textContent=walletCode;
+    document.getElementById('fullWalletAddress').textContent=walletCode;
+    const qrBox=document.getElementById('walletQr');
+    qrBox.innerHTML='';
+    if (window.QRCode) new QRCode(qrBox,{text:'GRAM-WALLET:'+walletIdentity,width:64,height:64,colorDark:'#08264a',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+    else qrBox.textContent='QR';
+    const history=document.getElementById('history');
+    if (!txs.length) { history.innerHTML='<div class="empty">Пока нет транзакций</div>'; return; }
+    history.innerHTML=txs.map(tx=>{
+      const positive=tx.amount>0, amount=(positive?'+':'')+Number(tx.amount).toLocaleString('ru-RU');
+      return `<div class="tx"><div class="tx-icon">🎁</div><div class="tx-body"><div class="tx-title">${escapeHtml(tx.title)}</div><div class="tx-date">${dateLabel(tx.created_at)}</div></div><div class="tx-amount ${positive?'positive':'negative'}">${amount} ◈</div></div>`;
+    }).join('');
+  } catch(e) {
+    showError(e.message || 'Ошибка загрузки кошелька');
+    document.getElementById('history').innerHTML='<div class="empty">История временно недоступна</div>';
+  }
+}
+loadWallet();
+</script>
+</body>
+</html>
