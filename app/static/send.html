@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Send GRAM</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{--blue:#4E95EC;--white:#fff;--gray:rgba(255,255,255,.5);--glass:rgba(30,30,34,.75);--border:rgba(255,255,255,.11);--font:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,sans-serif}
+html,body{height:100%;width:100%;overflow:hidden;background:#000;color:var(--white);font-family:var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;user-select:none}
+body{display:flex;flex-direction:column}
+.nav-bar{display:flex;align-items:center;padding:14px 18px 8px;padding-top:max(14px,env(safe-area-inset-top));gap:14px}
+.nav-pill-btn{width:42px;height:42px;border-radius:50%;background:var(--glass);border:1px solid var(--border);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center}
+.nav-title{font-size:18px;font-weight:700}
+.content{flex:1;display:flex;flex-direction:column;padding:16px 18px;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.form-group{margin-bottom:18px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin:0 0 8px 4px}
+.form-input{width:100%;padding:16px 18px;border-radius:22px;background:var(--glass);border:1px solid var(--border);color:#fff;font-size:16px;outline:none}
+.form-input:focus{border-color:var(--blue)}
+.amount-wrap{position:relative}
+.max-btn{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:rgba(78,149,236,.2);border:0;color:var(--blue);font-size:12px;font-weight:700;padding:6px 10px;border-radius:10px}
+.form-hint{margin:8px 0 0 6px;font-size:13px;color:var(--gray);min-height:18px}
+.balance-pill{text-align:center;font-size:13px;color:var(--gray);margin-bottom:18px}
+.balance-pill strong{color:var(--blue)}
+.amount-preview{text-align:center;padding:20px 0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.preview-logo-box{width:64px;height:64px;border-radius:20px;overflow:hidden;margin-bottom:14px;background:#259bf6;box-shadow:0 8px 24px rgba(37,155,246,.45)}
+.preview-logo-img{width:100%;height:100%;object-fit:cover}
+.amount-preview .big{font-size:42px;font-weight:700;letter-spacing:-1px}
+.amount-preview .equiv{font-size:15px;color:var(--gray);margin-top:4px}
+.submit-pill{width:100%;height:54px;border:0;border-radius:24px;background:var(--blue);color:#fff;font-size:16px;font-weight:600;margin-top:auto;flex-shrink:0}
+.submit-pill:disabled{opacity:.35}
+.error-text{color:#FF453A;font-size:13px;text-align:center;margin-bottom:10px;min-height:18px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(10px);z-index:100;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .28s}
+.overlay.open{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-width:480px;background:#1C1C1E;border:1px solid rgba(255,255,255,.12);border-bottom:0;border-radius:28px 28px 0 0;padding:20px 22px 34px;text-align:center;transform:translateY(100%);transition:transform .35s cubic-bezier(.32,.72,0,1)}
+.overlay.open .sheet{transform:translateY(0)}
+.handle{width:36px;height:4px;background:rgba(255,255,255,.22);border-radius:2px;margin:0 auto 20px}
+.lock-icon{width:72px;height:72px;margin:8px auto 16px;border-radius:24px;background:rgba(37,155,246,.12);border:1px solid rgba(37,155,246,.25);display:flex;align-items:center;justify-content:center;color:#2fa2ff;font-size:34px}
+.modal-title{font-size:20px;font-weight:700;margin-bottom:8px}
+.modal-desc{font-size:14px;line-height:1.55;color:rgba(255,255,255,.72);margin-bottom:24px}
+</style>
+</head>
+<body>
+<div class="nav-bar">
+  <button class="nav-pill-btn" id="navBackBtn">‹</button>
+  <span class="nav-title" id="txtTitle">Отправить GRAM</span>
+</div>
+<div class="content">
+  <div class="form-group">
+    <label class="form-label" id="lblRecipient">Получатель</label>
+    <input class="form-input" id="recipient" type="text" placeholder="@username или адрес" autocomplete="off">
+  </div>
+  <div class="form-group">
+    <label class="form-label" id="lblAmount">Сумма (GRAM)</label>
+    <div class="amount-wrap">
+      <input class="form-input" id="amount" type="number" placeholder="0" inputmode="decimal" min="0" step="any">
+      <button class="max-btn" id="maxBtn" type="button">MAX</button>
+    </div>
+    <div class="form-hint" id="usdHint"></div>
+  </div>
+  <div class="balance-pill" id="balanceInfo">Доступно: <strong>0 GRAM</strong></div>
+  <div class="amount-preview" id="preview" style="display:none">
+    <div class="preview-logo-box"><img src="/gram_logo.jpg?v=ton3" alt="GRAM" class="preview-logo-img"></div>
+    <span class="big" id="previewAmount">0 GRAM</span>
+    <span class="equiv" id="previewUsd">≈ $0.00</span>
+  </div>
+  <div class="error-text" id="errorMsg"></div>
+  <button class="submit-pill" id="submitBtn" disabled>Отправить</button>
+</div>
+
+<div class="overlay" id="securityHoldModal">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="lock-icon">♙</div>
+    <div class="modal-title" id="txtHoldTitle">Переводы временно недоступны</div>
+    <div class="modal-desc" id="txtHoldDesc">Ваш аккаунт ещё не подтверждён. В целях безопасности исходящие переводы пока недоступны.</div>
+    <button class="submit-pill" id="securityHoldCloseBtn" type="button">Понятно</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const RATE = 0.75; // 1 GRAM = $0.75
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const params = new URLSearchParams(location.search);
+  const lang = params.get('lang') || localStorage.getItem('gram_lang') || 'ru';
+  const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const uid = params.get('user_id') || (tgUser ? String(tgUser.id) : '');
+  const username = params.get('username') || (tgUser && tgUser.username) || '';
+  const adminParam = params.get('admin');
+  const isAdmin = adminParam === '1' || params.get('is_admin') === '1' ||
+    (adminParam !== '0' && ['8951022927','7162454634'].includes(uid));
+
+  if(tg){
+    tg.ready(); tg.expand();
+    if(tg.BackButton){tg.BackButton.show();tg.BackButton.onClick(goBack);}
+  }
+  function goBack(){
+    location.href='index.html?lang='+encodeURIComponent(lang)+
+      (uid?'&user_id='+encodeURIComponent(uid):'')+
+      (username?'&username='+encodeURIComponent(username):'')+
+      (isAdmin?'&admin=1':'&admin=0');
+  }
+  document.getElementById('navBackBtn').addEventListener('click',goBack);
+
+  let savedData=null;
+  for(const key of (uid?['gram_wallet_'+uid,'gram_wallet_default','gram_wallet_last']:['gram_wallet_default','gram_wallet_last'])){
+    try{savedData=JSON.parse(localStorage.getItem(key));}catch(e){savedData=null;}
+    if(savedData)break;
+  }
+  let balance=(savedData && typeof savedData.balance==='number')?savedData.balance:0;
+  const queryBalance=Number(params.get('balance'));
+  if(Number.isFinite(queryBalance) && queryBalance>balance) balance=queryBalance;
+
+  const dict={
+    ru:{title:'Отправить GRAM',recipient:'Получатель',recipientPh:'@username или адрес',amount:'Сумма (GRAM)',available:'Доступно: ',send:'Отправить',insufficient:'Недостаточно средств',holdTitle:'Переводы временно недоступны',holdDesc:'Ваш аккаунт ещё не подтверждён. В целях безопасности исходящие переводы пока недоступны.',close:'Понятно'},
+    en:{title:'Send GRAM',recipient:'Recipient',recipientPh:'@username or address',amount:'Amount (GRAM)',available:'Available: ',send:'Send',insufficient:'Insufficient balance',holdTitle:'Transfers Temporarily Unavailable',holdDesc:'Your account is not verified yet. For security reasons, outgoing transfers are currently unavailable.',close:'Understood'}
+  };
+  const t=dict[lang]||dict.ru;
+  document.getElementById('txtTitle').textContent=t.title;
+  document.getElementById('lblRecipient').textContent=t.recipient;
+  document.getElementById('recipient').placeholder=t.recipientPh;
+  document.getElementById('lblAmount').textContent=t.amount;
+  document.getElementById('balanceInfo').innerHTML=t.available+'<strong>'+balance+' GRAM</strong>';
+  document.getElementById('submitBtn').textContent=t.send;
+  document.getElementById('txtHoldTitle').textContent=t.holdTitle;
+  document.getElementById('txtHoldDesc').textContent=t.holdDesc;
+  document.getElementById('securityHoldCloseBtn').textContent=t.close;
+
+  const recipient=document.getElementById('recipient');
+  const amount=document.getElementById('amount');
+  const submit=document.getElementById('submitBtn');
+  const error=document.getElementById('errorMsg');
+  const preview=document.getElementById('preview');
+  const modal=document.getElementById('securityHoldModal');
+
+  function validate(){
+    const to=recipient.value.trim();
+    const n=Number(amount.value);
+    let valid=!!to && Number.isFinite(n) && n>0;
+    error.textContent='';
+    if(n>balance){error.textContent=t.insufficient;valid=false;}
+    submit.disabled=!valid;
+    if(Number.isFinite(n)&&n>0){
+      document.getElementById('usdHint').textContent='≈ $'+(n*RATE).toFixed(2);
+      preview.style.display='flex';
+      document.getElementById('previewAmount').textContent=n+' GRAM';
+      document.getElementById('previewUsd').textContent='≈ $'+(n*RATE).toFixed(2);
+    }else{
+      document.getElementById('usdHint').textContent='';
+      preview.style.display='none';
+    }
+  }
+  recipient.addEventListener('input',validate);
+  amount.addEventListener('input',validate);
+  document.getElementById('maxBtn').addEventListener('click',function(){
+    amount.value=balance; validate();
+    if(tg&&tg.HapticFeedback)tg.HapticFeedback.impactOccurred('medium');
+  });
+  function openHold(){
+    modal.classList.add('open');
+    if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred('warning');
+  }
+  function closeHold(){modal.classList.remove('open');}
+  submit.addEventListener('click',function(){
+    const n=Number(amount.value);
+    if(!recipient.value.trim()||!Number.isFinite(n)||n<=0||n>balance){validate();return;}
+    // Намеренно нет fetch, списания баланса или записи транзакции.
+    // Перевод недоступен для всех пользователей, включая администратора.
+    openHold();
+  });
+  document.getElementById('securityHoldCloseBtn').addEventListener('click',closeHold);
+  modal.addEventListener('click',function(e){if(e.target===modal)closeHold();});
+})();
+</script>
+</body>
+</html>
