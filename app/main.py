@@ -5,6 +5,7 @@ import json
 import os
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from urllib.parse import parse_qsl
 
 from fastapi import FastAPI, Header, HTTPException
@@ -14,6 +15,10 @@ import uvicorn
 
 from . import db
 from .bot import run_polling
+
+
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
 
 
 def validate_telegram_init_data(init_data: str) -> dict:
@@ -32,9 +37,11 @@ def validate_telegram_init_data(init_data: str) -> dict:
     data_check_string = "\n".join(
         f"{key}={value}" for key, value in sorted(values.items())
     )
-    secret_key = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
+    secret_key = hmac.new(
+        b"WebAppData", token.encode("utf-8"), hashlib.sha256
+    ).digest()
     calculated_hash = hmac.new(
-        secret_key, data_check_string.encode(), hashlib.sha256
+        secret_key, data_check_string.encode("utf-8"), hashlib.sha256
     ).hexdigest()
 
     if not hmac.compare_digest(calculated_hash, received_hash):
@@ -45,58 +52,97 @@ def validate_telegram_init_data(init_data: str) -> dict:
     except ValueError:
         raise HTTPException(status_code=401, detail="Invalid auth date")
 
-    if auth_date <= 0 or time.time() - auth_date > 86400 or auth_date > time.time() + 60:
-        raise HTTPException(status_code=401, detail="Telegram session expired; reopen the app")
+    now = time.time()
+    if auth_date <= 0 or now - auth_date > 86400 or auth_date > now + 60:
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram session expired; reopen the app",
+        )
 
     try:
         user = json.loads(values.get("user", "{}"))
         telegram_id = int(user["id"])
     except (ValueError, KeyError, TypeError, json.JSONDecodeError):
-        raise HTTPException(status_code=401, detail="Telegram user data is missing")
+        raise HTTPException(
+            status_code=401,
+            detail="Telegram user data is missing",
+        )
 
     return {"id": telegram_id, "user": user}
 
 
 async def authorized_user(authorization: str | None):
-    # Telegram's official WebApp initData is sent as a Bearer token.
+    """Authenticate a request using Telegram Mini App initData."""
     if not authorization or not authorization.startswith("tma "):
-        raise HTTPException(status_code=401, detail="Open GRAM Wallet inside Telegram")
+        raise HTTPException(
+            status_code=401,
+            detail="Open GRAM Wallet inside Telegram",
+        )
+
     auth = validate_telegram_init_data(authorization[4:])
-    u = auth["user"]
+    user = auth["user"]
+
     full_name = " ".join(
-        part for part in [u.get("first_name", ""), u.get("last_name", "")] if part
+        part
+        for part in [
+            user.get("first_name", ""),
+            user.get("last_name", ""),
+        ]
+        if part
     ).strip() or "GRAM User"
-    await db.ensure_user(auth["id"], u.get("username"), full_name)
+
+    await db.ensure_user(
+        auth["id"],
+        user.get("username"),
+        full_name,
+    )
     return auth
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await db.init_db()
-    task = asyncio.create_task(run_polling())
+    polling_task = asyncio.create_task(run_polling())
+
     try:
         yield
     finally:
-        task.cancel()
+        polling_task.cancel()
         try:
-            await task
+            await polling_task
         except asyncio.CancelledError:
             pass
 
 
 app = FastAPI(title="GRAM Wallet", lifespan=lifespan)
-app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+# Serve files from app/static regardless of the process working directory.
+app.mount(
+    "/static",
+    StaticFiles(directory=str(STATIC_DIR)),
+    name="static",
+)
 
 
 @app.get("/")
 async def home():
-    return FileResponse("app/static/index.html")
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/send.html")
+async def send_page():
+    """Serve the GRAM transfer page."""
+    send_file = STATIC_DIR / "send.html"
+    if not send_file.is_file():
+        raise HTTPException(status_code=404, detail="send.html not found")
+    return FileResponse(send_file)
 
 
 @app.get("/api/me")
 async def me(authorization: str | None = Header(default=None)):
     auth = await authorized_user(authorization)
     row = await db.get_user(auth["id"])
+
     return {
         "balance": row["balance"],
         "name": row["display_name"],
@@ -105,9 +151,12 @@ async def me(authorization: str | None = Header(default=None)):
 
 
 @app.get("/api/transactions")
-async def get_transactions(authorization: str | None = Header(default=None)):
+async def get_transactions(
+    authorization: str | None = Header(default=None),
+):
     auth = await authorized_user(authorization)
     rows = await db.transactions(auth["id"])
+
     return [
         {
             "id": row["id"],
@@ -125,4 +174,8 @@ async def health():
 
 
 if __name__ == "__main__":
-    uvicorn.run("app.main:app", host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
+    uvicorn.run(
+        "app.main:app",
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", "8000")),
+    )
