@@ -1,8 +1,9 @@
-import os, re, uuid
+import os, re, uuid, io, secrets, string
+from PIL import Image, ImageDraw, ImageFont
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.filters import Command, CommandStart
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, BufferedInputFile
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from . import db
 
@@ -11,6 +12,51 @@ bot = Bot(
     default=DefaultBotProperties(parse_mode="HTML"),
 )
 dp = Dispatcher()
+
+CHECK_TEMPLATE = os.path.join(os.path.dirname(__file__), "static", "check_template.png")
+
+def _font(size: int, bold: bool = False):
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
+
+def _make_check_image(amount: int, display_name: str, check_ref: str) -> bytes:
+    image = Image.open(CHECK_TEMPLATE).convert("RGB")
+    draw = ImageDraw.Draw(image)
+
+    # Unique internal check reference (not a blockchain wallet address).
+    code = " ".join(check_ref[i:i+4] for i in range(0, len(check_ref), 4))
+    code_font = _font(17, bold=True)
+    draw.text((43, 38), code, font=code_font, fill=(177, 211, 245))
+
+    number_text = f"{amount:,}".replace(",", " ")
+    suffix_text = " Grams"
+    amount_font = _font(76, bold=True)
+    number_box = draw.textbbox((0, 0), number_text, font=amount_font)
+    suffix_box = draw.textbbox((0, 0), suffix_text, font=amount_font)
+    total_width = (number_box[2] - number_box[0]) + (suffix_box[2] - suffix_box[0])
+    x = (image.width - total_width) // 2
+    y = 535
+    # White amount and cyan "Grams", matching the supplied reference card.
+    draw.text((x, y), number_text, font=amount_font, fill=(255, 255, 255), stroke_width=0)
+    draw.text((x + number_box[2] - number_box[0], y), suffix_text, font=amount_font, fill=(91, 190, 255), stroke_width=0)
+
+    name = (display_name or "GRAM USER").strip().upper()[:28]
+    name_font = _font(25, bold=True)
+    draw.text((50, 807), name, font=name_font, fill=(235, 246, 255))
+
+    out = io.BytesIO()
+    image.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+def _new_check_reference() -> str:
+    alphabet = string.ascii_uppercase + "23456789"
+    return "".join(secrets.choice(alphabet) for _ in range(20))
 
 def amount_int(raw):
     if not re.fullmatch(r"\d+", raw):
@@ -111,6 +157,7 @@ async def setname(m: Message):
 async def check(m: Message):
     await register(m)
     p = (m.text or "").split()
+    check_id = _new_check_reference()
     try:
         if len(p) not in (2, 3):
             raise ValueError("Использование: /check <сумма> [ru|en]")
@@ -120,33 +167,39 @@ async def check(m: Message):
         if lang not in ("ru", "en"):
             raise ValueError("Язык должен быть ru или en.")
 
-        check_id = uuid.uuid4().hex[:10]
-        # Сумма резервируется в базе до публикации чека.
+        # Reserve the virtual GRAM before publishing the claimable check.
         await db.create_check(check_id, m.from_user.id, n, lang, None)
+        sender_name = user["display_name"] or m.from_user.full_name
+        image_bytes = _make_check_image(n, sender_name, check_id)
+        photo = BufferedInputFile(image_bytes, filename=f"gram-check-{check_id}.png")
 
         if lang == "ru":
             caption = (
-                f"💎 <b>Чек на {n} GRAM.</b>\n"
-                f"Отправитель: {m.from_user.full_name}\n\n"
-                "Нажмите кнопку ниже, чтобы получить чек.\n"
-                "Чек можно получить только один раз."
+                "🟠 <b>С помощью GRAM Wallet</b>\n\n"
+                f"💎 <b>Чек на {n:,} GRAM.</b>".replace(",", " ") + "\n"
+                "Внутренний чек виртуального баланса GRAM Wallet."
             )
-            button = "Получить"
+            button = f"Получить {n:,} GRAM".replace(",", " ")
         else:
             caption = (
-                f"💎 <b>Check for {n} GRAM.</b>\n"
-                f"From: {m.from_user.full_name}\n\n"
-                "Press the button below to claim this check.\n"
-                "This check can only be claimed once."
+                "🟠 <b>Powered by GRAM Wallet</b>\n\n"
+                f"💎 <b>Check for {n:,} GRAM.</b>".replace(",", " ") + "\n"
+                "Internal GRAM Wallet virtual-balance check."
             )
-            button = "Claim"
+            button = f"Claim {n:,} GRAM".replace(",", " ")
 
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text=button, callback_data=f"claim:{check_id}")
         ]])
-        await m.answer(caption, reply_markup=kb)
+        try:
+            await m.answer_photo(photo=photo, caption=caption, reply_markup=kb)
+        except Exception:
+            await db.cancel_check(check_id)
+            raise
     except ValueError as e:
         await m.answer(str(e))
+    except Exception:
+        await m.answer("Не удалось отправить чек. Резерв суммы отменён; попробуйте ещё раз.")
 
 @dp.callback_query(F.data.startswith("claim:"))
 async def claim(c: CallbackQuery):
