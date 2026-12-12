@@ -44,12 +44,6 @@ async def init_db():
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             claimed_at TIMESTAMPTZ
         );
-        CREATE TABLE IF NOT EXISTS banners (
-            telegram_id BIGINT NOT NULL REFERENCES users(telegram_id),
-            amount BIGINT NOT NULL,
-            url TEXT NOT NULL,
-            PRIMARY KEY (telegram_id, amount)
-        );
         """)
 
 def pool():
@@ -139,18 +133,3 @@ async def set_name(tg_id: int, name: str):
     async with pool().acquire() as c:
         await c.execute("UPDATE users SET display_name=$2 WHERE telegram_id=$1", tg_id, name)
 
-async def set_banner(tg_id: int, amount: int, url: str):
-    async with pool().acquire() as c:
-        await c.execute("INSERT INTO banners(telegram_id,amount,url) VALUES($1,$2,$3) ON CONFLICT(telegram_id,amount) DO UPDATE SET url=EXCLUDED.url", tg_id, amount, url)
-
-async def get_banner(tg_id: int, amount: int):
-    async with pool().acquire() as c:
-        return await c.fetchval("SELECT url FROM banners WHERE telegram_id=$1 AND amount=$2", tg_id, amount)
-
-async def list_banners(tg_id: int):
-    async with pool().acquire() as c:
-        return await c.fetch("SELECT amount,url FROM banners WHERE telegram_id=$1 ORDER BY amount", tg_id)
-
-async def del_banner(tg_id: int, amount: int):
-    async with pool().acquire() as c:
-        await c.execute("DELETE FROM banners WHERE telegram_id=$1 AND amount=$2", tg_id, amount)

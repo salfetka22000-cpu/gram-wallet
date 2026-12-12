@@ -43,9 +43,6 @@ async def help_cmd(m: Message):
         "/addtx &lt;+/-сумма&gt; [название] — изменить баланс и добавить операцию\n"
         "/deltx &lt;номер|last|all&gt; — удалить запись из истории\n"
         "/txs — история операций\n"
-        "/setbanner &lt;сумма&gt; — ответьте этой командой на GIF/анимацию\n"
-        "/banners — список баннеров\n"
-        "/delbanner &lt;сумма&gt; — удалить баннер\n"
         "/setname &lt;имя&gt; — имя на чеках\n\n"
         "Чеки резервируют сумму с баланса автора; первый другой пользователь, нажавший «Получить», получает её."
     )
@@ -106,66 +103,74 @@ async def setname(m: Message):
     if len(p)!=2 or len(p[1])>40: return await m.answer("Использование: /setname <имя до 40 символов>")
     await db.set_name(m.from_user.id,p[1]); await m.answer("Имя на чеках обновлено.")
 
-@dp.message(Command("setbanner"))
-async def setbanner(m: Message):
-    await register(m); p=m.text.split()
-    if len(p)!=2: return await m.answer("Ответьте командой /setbanner <сумма> на GIF или анимацию.")
-    try: n=amount_int(p[1])
-    except ValueError as e: return await m.answer(str(e))
-    if not m.reply_to_message: return await m.answer("Нужно ответить этой командой на GIF/анимацию.")
-    media=m.reply_to_message.animation
-    if not media: return await m.answer("В сообщении-ответе не найдена GIF-анимация.")
-    url=f"tgfile:{media.file_id}"
-    await db.set_banner(m.from_user.id,n,url); await m.answer(f"Баннер для чека {n} GRAM сохранён.")
-
-@dp.message(Command("banners"))
-async def banners(m: Message):
-    await register(m); rows=await db.list_banners(m.from_user.id)
-    await m.answer("🎞 Ваши баннеры:\n" + ("\n".join(f"• {r['amount']} GRAM" for r in rows) if rows else "Пока нет баннеров."))
-
-@dp.message(Command("delbanner"))
-async def delbanner(m: Message):
-    await register(m); p=m.text.split()
-    if len(p)!=2: return await m.answer("Использование: /delbanner <сумма>")
-    try: n=amount_int(p[1])
-    except ValueError as e: return await m.answer(str(e))
-    await db.del_banner(m.from_user.id,n); await m.answer("Баннер удалён.")
-
 @dp.message(Command("check"))
 async def check(m: Message):
     await register(m)
-    p=m.text.split()
+    p = (m.text or "").split()
     try:
-        if len(p)<2 or len(p)>3: raise ValueError("Использование: /check <сумма> [ru|en]")
-        n=amount_int(p[1]); lang=p[2] if len(p)==3 else (await db.get_user(m.from_user.id))["language"]
-        if lang not in ("ru","en"): raise ValueError("Язык должен быть ru или en.")
-        check_id=uuid.uuid4().hex[:10]
-        banner=await db.get_banner(m.from_user.id,n)
-        await db.create_check(check_id,m.from_user.id,n,lang,banner)
-        label=f"🎁 Чек на {n} GRAM" if lang=="ru" else f"🎁 A check for {n} GRAM"
-        button="🎁 Получить" if lang=="ru" else "🎁 Claim"
-        kb=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text=button,callback_data=f"claim:{check_id}")]])
-        caption=f"{label}\nОтправитель: {m.from_user.full_name}\n\nПервый участник, нажавший кнопку, получит виртуальные GRAM." if lang=="ru" else f"{label}\nFrom: {m.from_user.full_name}\n\nThe first participant to press the button receives virtual GRAM."
-        if banner and banner.startswith("tgfile:"):
-            await bot.send_animation(m.chat.id,banner.split(":",1)[1],caption=caption,reply_markup=kb)
+        if len(p) not in (2, 3):
+            raise ValueError("Использование: /check <сумма> [ru|en]")
+        n = amount_int(p[1])
+        user = await db.get_user(m.from_user.id)
+        lang = p[2].lower() if len(p) == 3 else user["language"]
+        if lang not in ("ru", "en"):
+            raise ValueError("Язык должен быть ru или en.")
+
+        check_id = uuid.uuid4().hex[:10]
+        # Сумма резервируется в базе до публикации чека.
+        await db.create_check(check_id, m.from_user.id, n, lang, None)
+
+        if lang == "ru":
+            caption = (
+                f"💎 <b>Чек на {n} GRAM.</b>\n"
+                f"Отправитель: {m.from_user.full_name}\n\n"
+                "Нажмите кнопку ниже, чтобы получить чек.\n"
+                "Чек можно получить только один раз."
+            )
+            button = "Получить"
         else:
-            await m.answer(caption,reply_markup=kb)
-    except ValueError as e: await m.answer(str(e))
+            caption = (
+                f"💎 <b>Check for {n} GRAM.</b>\n"
+                f"From: {m.from_user.full_name}\n\n"
+                "Press the button below to claim this check.\n"
+                "This check can only be claimed once."
+            )
+            button = "Claim"
+
+        kb = InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text=button, callback_data=f"claim:{check_id}")
+        ]])
+        await m.answer(caption, reply_markup=kb)
+    except ValueError as e:
+        await m.answer(str(e))
 
 @dp.callback_query(F.data.startswith("claim:"))
 async def claim(c: CallbackQuery):
-    await db.ensure_user(c.from_user.id,c.from_user.username,c.from_user.full_name)
-    check_id=c.data.split(":",1)[1]
+    await db.ensure_user(c.from_user.id, c.from_user.username, c.from_user.full_name)
+    check_id = c.data.split(":", 1)[1]
     try:
-        row=await db.claim_check(check_id,c.from_user.id)
+        row = await db.claim_check(check_id, c.from_user.id)
         if not row:
-            await c.answer("Этот чек уже получен или недействителен.",show_alert=True); return
-        await c.answer(f"Получено {row['amount']} GRAM!",show_alert=True)
+            await c.answer("Этот чек уже получен или недействителен.", show_alert=True)
+            return
+
+        amount = row["amount"]
+        await c.answer(f"Получено: {amount} GRAM!")
+        # Сохраняем видимый статус чека в сообщении для всех участников чата.
+        claimed_label = f"Получено: {amount} GRAM" if row["language"] == "ru" else f"Claimed: {amount} GRAM"
+        claimed_kb = InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text=claimed_label, callback_data="claimed")
+        ]])
         try:
-            await c.message.edit_reply_markup(reply_markup=None)
-            await c.message.reply(f"✅ Чек получен пользователем {c.from_user.full_name}.")
-        except Exception: pass
-    except ValueError as e: await c.answer(str(e),show_alert=True)
+            await c.message.edit_reply_markup(reply_markup=claimed_kb)
+        except Exception:
+            pass
+    except ValueError as e:
+        await c.answer(str(e), show_alert=True)
+
+@dp.callback_query(F.data == "claimed")
+async def already_claimed(c: CallbackQuery):
+    await c.answer("Этот чек уже получен.", show_alert=True)
 
 async def run_polling():
     await dp.start_polling(bot)
