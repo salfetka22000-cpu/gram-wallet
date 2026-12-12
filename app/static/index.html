@@ -1513,12 +1513,24 @@ body{
             day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
           });
         } catch(e) {}
+        var txTitle = String(row.title || '');
+        var txTitleLower = txTitle.toLocaleLowerCase();
+        // Transaction artwork: balance adjustments and outgoing transfers use
+        // the user's blue diamond mark; a claimed gift check uses a gift image.
+        var txAvatar = '/static/diamond_tx.png';
+        if (txTitleLower.indexOf('получен чек') !== -1 ||
+            txTitleLower.indexOf('активация чека') !== -1 ||
+            txTitleLower.indexOf('gift check') !== -1 ||
+            txTitleLower.indexOf('claimed check') !== -1) {
+          txAvatar = '/static/gift_check.svg';
+        }
         return {
           id: String(row.id),
           type: amount >= 0 ? 'incoming' : 'outgoing',
-          name: row.title || (amount >= 0 ? I18N[currentLang].txIncoming : I18N[currentLang].txOutgoing),
+          name: txTitle || (amount >= 0 ? I18N[currentLang].txIncoming : I18N[currentLang].txOutgoing),
           sub: amount >= 0 ? I18N[currentLang].txIncoming : I18N[currentLang].txOutgoing,
           amount: Math.abs(amount),
+          avatarUrl: txAvatar,
           date: date
         };
       });
@@ -2024,10 +2036,7 @@ body{
       var title = tx.name || (isIncoming ? I18N[currentLang].txIncoming : I18N[currentLang].txOutgoing);
       var sub = tx.sub || (isIncoming ? I18N[currentLang].txIncoming : I18N[currentLang].txOutgoing);
 
-      var rawUrl = tx.avatarUrl || (isIncoming ? '/static/gram_logo.png' : '');
-      if (rawUrl && rawUrl.indexOf('gram_logo') !== -1) {
-        rawUrl = '/static/gram_logo.png';
-      }
+      var rawUrl = tx.avatarUrl || (isIncoming ? '/static/diamond_tx.png' : '/static/diamond_tx.png');
       var avatarHtml = rawUrl ?
         '<img src="' + rawUrl + '" alt="' + title + '" loading="lazy">' :
         (tx.initials || 'TX');
