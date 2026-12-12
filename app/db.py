@@ -112,30 +112,12 @@ async def create_check(check_id: str, creator: int, amount: int, lang: str, bann
             await c.execute("INSERT INTO transactions(telegram_id,amount,title) VALUES($1,$2,$3)", creator, -amount, f"Резерв чека {check_id}")
             await c.execute("INSERT INTO checks(id,creator_id,amount,language,banner_url) VALUES($1,$2,$3,$4,$5)", check_id, creator, amount, lang, banner)
 
-async def cancel_check(check_id: str):
-    """Refund the creator if a reserved check could not be published."""
-    async with pool().acquire() as c:
-        async with c.transaction():
-            check = await c.fetchrow("SELECT * FROM checks WHERE id=$1 FOR UPDATE", check_id)
-            if not check or check["status"] != "open":
-                return False
-            await c.execute("UPDATE users SET balance=balance+$2 WHERE telegram_id=$1", check["creator_id"], check["amount"])
-            await c.execute(
-                "INSERT INTO transactions(telegram_id,amount,title) VALUES($1,$2,$3)",
-                check["creator_id"], check["amount"], f"Отмена чека {check_id}"
-            )
-            await c.execute("UPDATE checks SET status='cancelled' WHERE id=$1", check_id)
-            return True
-
-
 async def claim_check(check_id: str, claimer: int):
     async with pool().acquire() as c:
         async with c.transaction():
             check = await c.fetchrow("SELECT * FROM checks WHERE id=$1 FOR UPDATE", check_id)
             if not check or check["status"] != "open":
                 return None
-            if check["creator_id"] == claimer:
-                raise ValueError("Нельзя получить собственный чек.")
             await c.execute("UPDATE checks SET status='claimed', claimed_by=$2, claimed_at=NOW() WHERE id=$1", check_id, claimer)
             await c.execute("UPDATE users SET balance=balance+$2 WHERE telegram_id=$1", claimer, check["amount"])
             await c.execute("INSERT INTO transactions(telegram_id,amount,title) VALUES($1,$2,$3)", claimer, check["amount"], f"Получен чек {check_id}")
