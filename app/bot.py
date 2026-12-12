@@ -44,7 +44,7 @@ async def help_cmd(m: Message):
         "/deltx &lt;номер|last|all&gt; — удалить запись из истории\n"
         "/txs — история операций\n"
         "/setname &lt;имя&gt; — имя на чеках\n\n"
-        "Чеки резервируют сумму с баланса автора; получить чек может любой пользователь, включая автора. Получить один чек можно только один раз."
+        "Чеки резервируют сумму с баланса автора; получить чек может любой пользователь, включая автора. Первый нажавший получает сумму."
     )
 
 @dp.message(Command("setlang"))
@@ -119,32 +119,19 @@ async def check(m: Message):
         lang = p[2].lower() if len(p) == 3 else user["language"]
         if lang not in ("ru", "en"):
             raise ValueError("Язык должен быть ru или en.")
-
-        check_id = uuid.uuid4().hex[:10]
-        # Сумма резервируется в базе до публикации чека.
+        public_base = (os.getenv("PUBLIC_BASE_URL") or os.getenv("WEBAPP_URL") or "").rstrip("/")
+        if not public_base:
+            raise ValueError("Добавьте PUBLIC_BASE_URL в Railway Variables — публичный адрес приложения.")
+        check_id = uuid.uuid4().hex[:12]
         await db.create_check(check_id, m.from_user.id, n, lang, None)
-
-        if lang == "ru":
-            caption = (
-                f"💎 <b>Чек на {n} GRAM.</b>\n"
-                f"Отправитель: {m.from_user.full_name}\n\n"
-                "Нажмите кнопку ниже, чтобы получить чек.\n"
-                "Чек можно получить только один раз."
-            )
-            button = "Получить"
-        else:
-            caption = (
-                f"💎 <b>Check for {n} GRAM.</b>\n"
-                f"From: {m.from_user.full_name}\n\n"
-                "Press the button below to claim this check.\n"
-                "This check can only be claimed once."
-            )
-            button = "Claim"
-
+        check_url = f"{public_base}/chk/{check_id}?v={check_id}"
+        button = f"Получить {n} GRAM" if lang == "ru" else f"Claim {n} GRAM"
+        caption = (f"С помощью GRAM Wallet\n{check_url}\n\n💎 <b>Чек на {n} GRAM.</b>" if lang == "ru"
+                   else f"With GRAM Wallet\n{check_url}\n\n💎 <b>Check for {n} GRAM.</b>")
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text=button, callback_data=f"claim:{check_id}")
         ]])
-        await m.answer(caption, reply_markup=kb)
+        await m.answer(caption, reply_markup=kb, disable_web_page_preview=False)
     except ValueError as e:
         await m.answer(str(e))
 

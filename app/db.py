@@ -112,6 +112,10 @@ async def create_check(check_id: str, creator: int, amount: int, lang: str, bann
             await c.execute("INSERT INTO transactions(telegram_id,amount,title) VALUES($1,$2,$3)", creator, -amount, f"Резерв чека {check_id}")
             await c.execute("INSERT INTO checks(id,creator_id,amount,language,banner_url) VALUES($1,$2,$3,$4,$5)", check_id, creator, amount, lang, banner)
 
+async def get_check(check_id: str):
+    async with pool().acquire() as c:
+        return await c.fetchrow("SELECT * FROM checks WHERE id=$1", check_id)
+
 async def claim_check(check_id: str, claimer: int):
     async with pool().acquire() as c:
         async with c.transaction():
