@@ -1481,96 +1481,70 @@ body{
       localStorage.setItem('gram_wallet_last', stateStr);
     } catch(e){}
 
-    // Cloudflare KV cloud persistence
-    if (uid) {
-      var deletedTxIds = [];
-      try {
-        deletedTxIds = JSON.parse(localStorage.getItem('gram_deleted_txs_' + uid) || '[]');
-      } catch(e){}
+  }
 
-      try {
-        fetch('/api/wallet/save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            user_id: uid,
-            username: username,
-            name: userName,
-            balance: balance,
-            transactions: transactions,
-            address: userAddress,
-            deleted_tx_ids: deletedTxIds,
-          })
-        }).catch(function(){});
-      } catch(e){}
+  // The PostgreSQL database is the source of truth. The previous UI tried to
+  // load/save a Cloudflare KV API that this project does not provide, so bot
+  // commands such as /setbalance never appeared in the Mini App.
+  async function loadWalletFromDatabase() {
+    if (!tg || !tg.initData) {
+      console.warn('Telegram initData is missing; open the Mini App from Telegram.');
+      return;
+    }
+    var headers = { 'Authorization': 'tma ' + tg.initData };
+    try {
+      var responses = await Promise.all([
+        fetch('/api/me', { headers: headers, cache: 'no-store' }),
+        fetch('/api/transactions', { headers: headers, cache: 'no-store' })
+      ]);
+      if (!responses[0].ok || !responses[1].ok) {
+        var detail = 'Wallet API error';
+        try { detail = (await responses[0].json()).detail || detail; } catch(e) {}
+        throw new Error(detail);
+      }
+      var me = await responses[0].json();
+      var txRows = await responses[1].json();
+      balance = Number(me.balance) || 0;
+      transactions = (Array.isArray(txRows) ? txRows : []).map(function(row) {
+        var amount = Number(row.amount) || 0;
+        var date = '';
+        try {
+          date = new Date(row.created_at).toLocaleString(currentLang === 'ru' ? 'ru-RU' : 'en-US', {
+            day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+          });
+        } catch(e) {}
+        return {
+          id: String(row.id),
+          type: amount >= 0 ? 'incoming' : 'outgoing',
+          name: row.title || (amount >= 0 ? I18N[currentLang].txIncoming : I18N[currentLang].txOutgoing),
+          sub: amount >= 0 ? I18N[currentLang].txIncoming : I18N[currentLang].txOutgoing,
+          amount: Math.abs(amount),
+          date: date
+        };
+      });
+      saveLocalWalletState();
+      updateBalanceDisplay();
+      renderTransactions();
+    } catch (err) {
+      console.error('Could not load wallet from database:', err);
+      showToast(currentLang === 'ru' ? 'Не удалось загрузить баланс из базы' : 'Could not load wallet balance');
     }
   }
 
-  // Cloudflare KV restore in background
-  if (uid) {
+  function saveLocalWalletState() {
+    var stateObj = {
+      balance: balance,
+      transactions: transactions,
+      address: userAddress,
+      updated_at: new Date().toISOString()
+    };
     try {
-      fetch('/api/wallet?user_id=' + encodeURIComponent(uid))
-        .then(function(res){ return res.ok ? res.json() : null; })
-        .then(function(srv){
-          if (srv && srv.ok && srv.wallet) {
-            var sw = srv.wallet;
-            var needRerender = false;
-
-            // Merge server transactions with local transactions (filtering out any deleted transactions)
-            var deletedTxIds = [];
-            try {
-              deletedTxIds = JSON.parse(localStorage.getItem('gram_deleted_txs_' + uid) || '[]');
-            } catch(e){}
-
-            var currentTxIds = Array.isArray(transactions) ? transactions.map(function(t){ return t.id; }) : [];
-            var mergedTxs = [];
-            var listChanged = false;
-
-            if (Array.isArray(sw.transactions)) {
-              sw.transactions.forEach(function(stx) {
-                if (stx && deletedTxIds.indexOf(stx.id) === -1) {
-                  mergedTxs.push(stx);
-                  if (currentTxIds.indexOf(stx.id) === -1) {
-                    listChanged = true;
-                  }
-                }
-              });
-            }
-
-            if (Array.isArray(transactions)) {
-              transactions.forEach(function(ltx) {
-                if (ltx && deletedTxIds.indexOf(ltx.id) === -1) {
-                  var exists = mergedTxs.some(function(mtx){ return mtx.id === ltx.id; });
-                  if (!exists) {
-                    mergedTxs.push(ltx);
-                    listChanged = true;
-                  }
-                }
-              });
-            }
-
-            if (listChanged || mergedTxs.length !== transactions.length) {
-              transactions = mergedTxs;
-              needRerender = true;
-            }
-
-            if (typeof sw.balance === 'number') {
-              if (balance !== sw.balance) {
-                balance = sw.balance;
-                needRerender = true;
-              }
-            }
-
-            if (needRerender) {
-              updateBalanceDisplay();
-              renderTransactions();
-              saveState();
-            }
-          }
-        })
-        .catch(function(){});
+      if (uid) localStorage.setItem('gram_wallet_' + uid, JSON.stringify(stateObj));
     } catch(e){}
   }
+
+  // Always replace cached values with the authenticated database values.
+  loadWalletFromDatabase();
 
   var prevDisplayedBalance = 0;
   function updateBalanceDisplay(animated) {
