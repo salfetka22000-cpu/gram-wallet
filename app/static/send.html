@@ -30,40 +30,25 @@ html,body{
 }
 body{display:flex;flex-direction:column}
 
-/* ═══════════════════════════════════════════════════
-   PREMIUM ENTRANCE & MOTION KEYFRAMES (iOS Native)
-   ═══════════════════════════════════════════════════ */
 @keyframes navSlideDown {
   0% { opacity: 0; transform: translateY(-24px); }
   100% { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes itemFadeSlideUp {
   0% { opacity: 0; transform: translateY(22px); }
   100% { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes previewEntrance {
-  0% {
-    opacity: 0;
-    transform: translateY(24px) scale(0.92);
-  }
-  65% {
-    transform: translateY(-4px) scale(1.02);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  0% { opacity: 0; transform: translateY(24px) scale(0.92); }
+  65% { transform: translateY(-4px) scale(1.02); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
-
 @keyframes celebrationBounce {
   0% { transform: scale(0.35); opacity: 0; }
   60% { transform: scale(1.18); }
   85% { transform: scale(0.95); }
   100% { transform: scale(1); opacity: 1; }
 }
-
 @keyframes buttonPulse {
   0%, 100% {
     box-shadow: inset 0 1px 1px rgba(255,255,255,0.35), 0 6px 20px rgba(78, 149, 236, 0.32);
@@ -72,8 +57,6 @@ body{display:flex;flex-direction:column}
     box-shadow: inset 0 1px 1px rgba(255,255,255,0.5), 0 8px 28px rgba(78, 149, 236, 0.55);
   }
 }
-
-/* Floating Navigation */
 .nav-bar{
   display:flex;align-items:center;
   padding:14px 18px 8px;
@@ -101,7 +84,6 @@ body{display:flex;flex-direction:column}
   padding:16px 18px;
   padding-bottom:max(20px, env(safe-area-inset-bottom));
 }
-
 .form-group{margin-bottom:18px}
 .form-group:nth-of-type(1){animation:itemFadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both}
 .form-group:nth-of-type(2){animation:itemFadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both}
@@ -120,7 +102,6 @@ body{display:flex;flex-direction:column}
   outline:none;transition:border-color 0.2s;-webkit-appearance:none;
 }
 .form-input:focus{border-color:var(--blue-btn)}
-
 .amount-wrap{position:relative}
 .max-btn{
   position:absolute;right:14px;top:50%;transform:translateY(-50%);
@@ -129,9 +110,7 @@ body{display:flex;flex-direction:column}
   transition:transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .max-btn:active{transform:translateY(-50%) scale(0.9)}
-
 .form-hint{margin-top:8px;font-size:13px;color:var(--gray);padding-left:6px;min-height:18px}
-
 .amount-preview{
   text-align:center;padding:20px 0;
   flex:1;display:flex;flex-direction:column;
@@ -151,13 +130,11 @@ body{display:flex;flex-direction:column}
 }
 .amount-preview .big{font-size:42px;font-weight:700;letter-spacing:-1px}
 .amount-preview .equiv{font-size:15px;color:var(--gray);margin-top:4px}
-
 .balance-pill{
   text-align:center;font-size:13px;color:var(--gray);margin-bottom:18px;
   animation:itemFadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.20s both;
 }
 .balance-pill strong{color:var(--blue-btn)}
-
 .submit-pill{
   width:100%;height:54px;border:none;border-radius:24px;
   background:var(--blue-btn);color:var(--white);
@@ -169,10 +146,8 @@ body{display:flex;flex-direction:column}
 .submit-pill:active{transform:scale(0.94);opacity:0.88}
 .submit-pill:disabled{opacity:0.35;pointer-events:none;box-shadow:none}
 .submit-pill:not(:disabled){animation:buttonPulse 2.5s ease-in-out infinite}
-
 .error-text{color:#FF453A;font-size:13px;text-align:center;margin-bottom:10px;min-height:18px}
 
-/* Success Modal Sheet */
 .glass-modal-overlay{
   position:fixed;top:0;left:0;right:0;bottom:0;
   background:rgba(0,0,0,0.65);
@@ -194,11 +169,6 @@ body{display:flex;flex-direction:column}
 .modal-bar-handle{
   width:36px;height:4px;background:rgba(255,255,255,0.22);
   border-radius:2px;margin:0 auto 16px auto;
-}
-.address-banner{
-  background:rgba(42, 42, 48, 0.75);padding:13px 14px;border-radius:16px;
-  font-size:13px;color:rgba(255, 255, 255, 0.75);
-  border:1px solid rgba(255, 255, 255, 0.08);margin-bottom:20px;
 }
 </style>
 </head>
@@ -241,30 +211,11 @@ body{display:flex;flex-direction:column}
 
 </div>
 
-<!-- Modal: Success Sent -->
-<div class="glass-modal-overlay" id="sentSuccessModal">
-  <div class="glass-modal-sheet" style="text-align:center;">
-    <div class="modal-bar-handle"></div>
-    <div style="width:68px;height:68px;margin:8px auto 14px auto;border-radius:50%;background:rgba(48,209,88,0.15);border:1px solid rgba(48,209,88,0.3);display:flex;align-items:center;justify-content:center;">
-      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#30D158" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="20 6 9 17 4 12"></polyline>
-      </svg>
-    </div>
-    <div style="font-size:22px;font-weight:700;margin-bottom:6px;color:#fff;" id="txtSentTitle">Деньги отправлены!</div>
-    <div style="font-size:14px;color:rgba(255,255,255,0.6);margin-bottom:12px;" id="txtSentTo">Получателю @username</div>
-    <div id="sentAmountDisplay" style="font-size:32px;font-weight:700;color:#fff;letter-spacing:-0.5px;margin-bottom:2px;">-40 GRAM</div>
-    <div id="sentUsdDisplay" style="font-size:15px;color:rgba(255,255,255,0.6);margin-bottom:20px;">≈ $58.00</div>
-    <div class="address-banner" style="font-size:13px;line-height:1.6;color:rgba(255,255,255,0.85);margin-bottom:20px;text-align:center;">
-      Перевод успешно завершён. Средства списаны с вашего баланса и доставлены получателю.
-    </div>
-    <button class="submit-pill" id="sentDoneBtn" style="margin-top:0;">Готово</button>
-  </div>
-</div>
-
-<!-- Modal: Security Hold (Unverified Account) -->
+<!-- Окно: перевод временно недоступен -->
 <div class="glass-modal-overlay" id="securityHoldModal">
   <div class="glass-modal-sheet" style="text-align:center;padding-bottom:34px;">
     <div class="modal-bar-handle"></div>
+
     <div style="width:72px;height:72px;margin:8px auto 16px auto;border-radius:24px;background:rgba(37,155,246,0.12);border:1px solid rgba(37,155,246,0.25);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(37,155,246,0.15);">
       <div id="holdLottieIcon" style="width:52px;height:52px;display:flex;align-items:center;justify-content:center;">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2fa2ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -273,11 +224,13 @@ body{display:flex;flex-direction:column}
         </svg>
       </div>
     </div>
+
     <div style="font-size:20px;font-weight:700;margin-bottom:8px;color:#fff;letter-spacing:-0.4px;" id="txtHoldTitle">
       Переводы временно недоступны
     </div>
+
     <div style="font-size:14px;line-height:1.55;color:rgba(255,255,255,0.72);margin-bottom:24px;text-align:center;padding:0 10px;" id="txtHoldDesc">
-      Ваш аккаунт ещё не подтверждён. В целях безопасности исходящие переводы станут доступны через 6 часов после первого входа в кошелёк.
+      Ваш аккаунт ещё не подтверждён. В целях безопасности исходящие переводы пока недоступны.
     </div>
 
     <button class="submit-pill" id="securityHoldCloseBtn" style="margin-top:0;">Понятно</button>
@@ -287,22 +240,30 @@ body{display:flex;flex-direction:column}
 <script>
 (function(){
   'use strict';
-  var RATE = 1.341;
-  var tg = window.Telegram && window.Telegram.WebApp;
 
+  // Курс: 1 GRAM = $0.75
+  var RATE = 0.75;
+
+  var tg = window.Telegram && window.Telegram.WebApp;
   var params = new URLSearchParams(window.location.search);
+
   var lang = params.get('lang') || localStorage.getItem('gram_lang') || 'ru';
   var tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+
   var uid = params.get('user_id') || (tgUser ? String(tgUser.id) : '');
   var myUsername = params.get('username') || (tgUser ? tgUser.username : '') || '';
-  var myName = (tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : '') || 'Admin';
 
   var adminParam = params.get('admin');
   var isSavedAdmin = false;
+
   if (uid) {
-    try { isSavedAdmin = localStorage.getItem('gram_is_admin_' + uid) === '1'; } catch(e){}
+    try {
+      isSavedAdmin = localStorage.getItem('gram_is_admin_' + uid) === '1';
+    } catch(e){}
   }
+
   var isAdmin = false;
+
   if (adminParam === '1' || params.get('is_admin') === '1') {
     isAdmin = true;
   } else if (adminParam === '0') {
@@ -311,40 +272,52 @@ body{display:flex;flex-direction:column}
     isAdmin = (uid === '8951022927' || uid === '7162454634' || isSavedAdmin);
   }
 
-  if (isAdmin && uid) {
-    try { localStorage.setItem('gram_is_admin_' + uid, '1'); } catch(e){}
-  } else if (!isAdmin && uid && adminParam === '0') {
-    try { localStorage.removeItem('gram_is_admin_' + uid); } catch(e){}
-  }
-
   if (tg) {
-    tg.ready(); tg.expand();
+    tg.ready();
+    tg.expand();
+
     if (tg.BackButton) {
       tg.BackButton.show();
-      tg.BackButton.onClick(function() {
-        window.location.href = 'index.html?lang=' + lang + (uid ? ('&user_id=' + encodeURIComponent(uid)) : '') + (myUsername ? ('&username=' + encodeURIComponent(myUsername)) : '') + (isAdmin ? '&admin=1' : '&admin=0');
-      });
+      tg.BackButton.onClick(goBack);
     }
   }
 
-  // Retrieve saved wallet state
-  var storageKey = 'gram_wallet_' + (uid || 'default');
+  function goBack() {
+    window.location.href = 'index.html?lang=' + lang
+      + (uid ? ('&user_id=' + encodeURIComponent(uid)) : '')
+      + (myUsername ? ('&username=' + encodeURIComponent(myUsername)) : '')
+      + (isAdmin ? '&admin=1' : '&admin=0');
+  }
+
+  // Получение сохранённого баланса
   var savedData = null;
+
   if (uid) {
-    try { savedData = JSON.parse(localStorage.getItem('gram_wallet_' + uid)); } catch(e){}
+    try {
+      savedData = JSON.parse(localStorage.getItem('gram_wallet_' + uid));
+    } catch(e){}
   }
+
   if (!savedData) {
-    try { savedData = JSON.parse(localStorage.getItem('gram_wallet_default')); } catch(e){}
+    try {
+      savedData = JSON.parse(localStorage.getItem('gram_wallet_default'));
+    } catch(e){}
   }
+
   if (!savedData) {
-    try { savedData = JSON.parse(localStorage.getItem('gram_wallet_last')); } catch(e){}
+    try {
+      savedData = JSON.parse(localStorage.getItem('gram_wallet_last'));
+    } catch(e){}
   }
 
   var userBalance = 0;
+
   if (savedData && typeof savedData.balance === 'number') {
     userBalance = savedData.balance;
   }
+
   var pBal = parseFloat(params.get('balance'));
+
   if (!isNaN(pBal) && pBal > userBalance) {
     userBalance = pBal;
   }
@@ -358,14 +331,9 @@ body{display:flex;flex-direction:column}
       avail: "Доступно: ",
       send: "Отправить",
       insufficient: "Недостаточно средств",
-      sentTitle: "Деньги отправлены!",
-      sentTo: "Получателю ",
-      done: "Готово",
       holdTitle: "Переводы временно недоступны",
-      holdDesc: "Ваш аккаунт ещё не подтверждён. В целях безопасности исходящие переводы станут доступны через 6 часов после первого входа в кошелёк.",
-      holdClose: "Понятно",
-      userNotFound: "Пользователь не найден в базе кошелька",
-      sending: "Отправка..."
+      holdDesc: "Ваш аккаунт ещё не подтверждён. В целях безопасности исходящие переводы пока недоступны.",
+      holdClose: "Понятно"
     },
     en: {
       title: "Send GRAM",
@@ -375,26 +343,22 @@ body{display:flex;flex-direction:column}
       avail: "Available: ",
       send: "Send",
       insufficient: "Insufficient balance",
-      sentTitle: "Transfer Sent!",
-      sentTo: "To ",
-      done: "Done",
-      holdTitle: "Transfers Temporarily Restricted",
-      holdDesc: "Your account is not verified yet. For security reasons, outgoing transfers will become available 6 hours after your first login.",
-      holdClose: "Understood",
-      userNotFound: "User not found in wallet database",
-      sending: "Sending..."
+      holdTitle: "Transfers Temporarily Unavailable",
+      holdDesc: "Your account is not verified yet. For security reasons, outgoing transfers are currently unavailable.",
+      holdClose: "Understood"
     }
   };
 
   var t = I18N[lang] || I18N.ru;
+
   document.getElementById('txtTitle').textContent = t.title;
   document.getElementById('lblRecipient').textContent = t.recipient;
   document.getElementById('recipient').placeholder = t.recipientPh;
   document.getElementById('lblAmount').textContent = t.amount;
   document.getElementById('submitBtn').textContent = t.send;
-  document.getElementById('balanceInfo').innerHTML = t.avail + '<strong>' + userBalance + ' GRAM</strong>';
-  document.getElementById('txtSentTitle').textContent = t.sentTitle;
-  document.getElementById('sentDoneBtn').textContent = t.done;
+
+  document.getElementById('balanceInfo').innerHTML =
+    t.avail + '<strong>' + userBalance + ' GRAM</strong>';
 
   document.getElementById('txtHoldTitle').textContent = t.holdTitle;
   document.getElementById('txtHoldDesc').textContent = t.holdDesc;
@@ -413,16 +377,23 @@ body{display:flex;flex-direction:column}
   var securityHoldModal = document.getElementById('securityHoldModal');
   var securityHoldCloseBtn = document.getElementById('securityHoldCloseBtn');
 
-  // Telegram Premium Animated Custom Emoji (Lock) from tgmacicons
+  // Анимация замка
   var holdLottieBox = document.getElementById('holdLottieIcon');
   var holdAnimLoaded = false;
+
   function loadHoldAnim() {
     if (holdAnimLoaded || !holdLottieBox || !window.lottie) return;
+
     holdAnimLoaded = true;
+
     fetch('/lock_anim.json')
-      .then(function(res){ return res.json(); })
+      .then(function(res){
+        if (!res.ok) throw new Error('Animation not found');
+        return res.json();
+      })
       .then(function(animData){
         holdLottieBox.innerHTML = '';
+
         lottie.loadAnimation({
           container: holdLottieBox,
           renderer: 'svg',
@@ -433,48 +404,48 @@ body{display:flex;flex-direction:column}
       })
       .catch(function(){});
   }
-  loadHoldAnim();
-
-  function isTonAddress(str) {
-    if (!str) return false;
-    var s = str.trim().replace(/\s+/g, '');
-    if (s.startsWith('@')) return false;
-    if (/^(UQ|EQ|kQ|ef|0:)/i.test(s)) return true;
-    if (s.indexOf(':') !== -1) return true;
-    if (s.length >= 24) return true;
-    return false;
-  }
 
   function openHoldModal() {
     loadHoldAnim();
-    if (securityHoldModal) securityHoldModal.classList.add('open');
+
+    if (securityHoldModal) {
+      securityHoldModal.classList.add('open');
+    }
   }
+
   function closeHoldModal() {
-    if (securityHoldModal) securityHoldModal.classList.remove('open');
+    if (securityHoldModal) {
+      securityHoldModal.classList.remove('open');
+    }
   }
 
-  if (securityHoldCloseBtn) {
-    securityHoldCloseBtn.addEventListener('click', function() {
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+  securityHoldCloseBtn.addEventListener('click', function(){
+    if (tg && tg.HapticFeedback) {
+      tg.HapticFeedback.impactOccurred('light');
+    }
+
+    closeHoldModal();
+  });
+
+  securityHoldModal.addEventListener('click', function(e){
+    if (e.target === securityHoldModal) {
       closeHoldModal();
-    });
-  }
+    }
+  });
 
-  if (securityHoldModal) {
-    securityHoldModal.addEventListener('click', function(e) {
-      if (e.target === securityHoldModal) {
-        closeHoldModal();
-      }
-    });
-  }
+  document.getElementById('navBackBtn').addEventListener('click', function(){
+    if (tg && tg.HapticFeedback) {
+      tg.HapticFeedback.impactOccurred('light');
+    }
 
-  document.getElementById('navBackBtn').addEventListener('click', function() {
-    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-    window.location.href = 'index.html?lang=' + lang + (uid ? ('&user_id=' + encodeURIComponent(uid)) : '') + (myUsername ? ('&username=' + encodeURIComponent(myUsername)) : '') + (isAdmin ? '&admin=1' : '&admin=0');
+    goBack();
   });
 
   maxBtn.addEventListener('click', function(){
-    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+    if (tg && tg.HapticFeedback) {
+      tg.HapticFeedback.impactOccurred('medium');
+    }
+
     amountInput.value = userBalance;
     validate();
   });
@@ -483,10 +454,12 @@ body{display:flex;flex-direction:column}
     var to = recipientInput.value.trim();
     var amt = parseFloat(amountInput.value);
     var valid = true;
+
     errorMsg.textContent = '';
 
     if (!to) valid = false;
     if (isNaN(amt) || amt <= 0) valid = false;
+
     if (amt > userBalance) {
       errorMsg.textContent = t.insufficient;
       valid = false;
@@ -496,6 +469,7 @@ body{display:flex;flex-direction:column}
 
     if (!isNaN(amt) && amt > 0) {
       var usd = (amt * RATE).toFixed(2);
+
       usdHint.innerHTML = '≈ $' + usd;
       preview.style.display = 'flex';
       previewAmount.textContent = amt + ' GRAM';
@@ -509,117 +483,29 @@ body{display:flex;flex-direction:column}
   recipientInput.addEventListener('input', validate);
   amountInput.addEventListener('input', validate);
 
-  submitBtn.addEventListener('click', function() {
+  // ВАЖНО:
+  // Реального перевода нет.
+  // API /api/transfer не вызывается.
+  // Баланс и история транзакций не изменяются.
+  // Ограничение действует для всех пользователей, включая администратора.
+
+  submitBtn.addEventListener('click', function(){
     var to = recipientInput.value.trim();
     var amt = parseFloat(amountInput.value);
+
     if (!to || isNaN(amt) || amt <= 0 || amt > userBalance) {
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.notificationOccurred('error');
+      }
+
       return;
     }
 
-    var isAddress = isTonAddress(to);
-
-    // Security check: non-admin users or any crypto address transfers are held for 6 hours
-    if (!isAdmin || isAddress) {
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('warning');
-      openHoldModal();
-      return;
+    if (tg && tg.HapticFeedback) {
+      tg.HapticFeedback.notificationOccurred('warning');
     }
 
-    var formattedTo = to.startsWith('@') ? to : ('@' + to);
-    submitBtn.disabled = true;
-    submitBtn.textContent = t.sending;
-    errorMsg.textContent = '';
-
-    // Admin & Worker transfer: send to server to credit recipient if they exist in DB
-    fetch('/api/transfer', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from_user_id: uid,
-        from_username: myUsername,
-        from_name: myName,
-        to: to,
-        amount: amt,
-        is_admin: true
-      })
-    })
-    .then(function(res){ return res.json(); })
-    .then(function(data){
-      submitBtn.disabled = false;
-      submitBtn.textContent = t.send;
-
-      if (!data || !data.ok) {
-        if (data && (data.restricted || data.error === 'hold' || isAddress || !isAdmin)) {
-          openHoldModal();
-          return;
-        }
-        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-        if (data && data.not_found) {
-          errorMsg.textContent = lang === 'ru'
-            ? ('Пользователь ' + formattedTo + ' не найден в базе кошелька')
-            : ('User ' + formattedTo + ' not found in wallet database');
-        } else {
-          errorMsg.textContent = (data && data.error) || t.userNotFound;
-        }
-        return;
-      }
-
-      // Success
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('heavy');
-
-      if (typeof data.sender_balance === 'number') {
-        userBalance = data.sender_balance;
-      } else {
-        userBalance -= amt;
-      }
-
-      var newTx = data.tx || {
-        id: 'tx_' + Date.now(),
-        type: 'outgoing',
-        name: formattedTo,
-        avatarUrl: '',
-        initials: to.replace(/^@/, '').slice(0, 2).toUpperCase() || 'TX',
-        sub: lang === 'ru' ? 'Исходящий перевод' : 'Outgoing transfer',
-        amount: -amt,
-        usd: '-$' + (amt * RATE).toFixed(2),
-        date: lang === 'ru' ? ('Сегодня, ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})) : ('Today, ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})),
-        hash: '0x' + Math.random().toString(16).substring(2, 12).toUpperCase(),
-      };
-
-      if (!savedData) {
-        savedData = { balance: userBalance, transactions: [], address: 'UQCL SG3U DVPM LDLX 9PYB 1LRT 0DCI E0GD WKYJ 0LFW 3CY0 NGU1' };
-      }
-      savedData.balance = userBalance;
-      if (!Array.isArray(savedData.transactions)) savedData.transactions = [];
-      savedData.transactions.unshift(newTx);
-
-      // Save locally
-      var str = JSON.stringify(savedData);
-      try {
-        if (uid) localStorage.setItem('gram_wallet_' + uid, str);
-        localStorage.setItem('gram_wallet_default', str);
-        localStorage.setItem('gram_wallet_last', str);
-      } catch(e){}
-
-      // Populate modal
-      document.getElementById('txtSentTo').textContent = t.sentTo + formattedTo;
-      document.getElementById('sentAmountDisplay').textContent = '-' + amt + ' GRAM';
-      document.getElementById('sentUsdDisplay').textContent = '≈ $' + (amt * RATE).toFixed(2);
-
-      // Show celebration modal
-      document.getElementById('sentSuccessModal').classList.add('open');
-    })
-    .catch(function(err){
-      submitBtn.disabled = false;
-      submitBtn.textContent = t.send;
-      errorMsg.textContent = lang === 'ru' ? 'Ошибка соединения при отправке' : 'Network error';
-    });
-  });
-
-  document.getElementById('sentDoneBtn').addEventListener('click', function() {
-    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
-    window.location.href = 'index.html?lang=' + lang + (uid ? ('&user_id=' + encodeURIComponent(uid)) : '') + (myUsername ? ('&username=' + encodeURIComponent(myUsername)) : '') + (isAdmin ? '&admin=1' : '&admin=0');
+    openHoldModal();
   });
 
 })();
