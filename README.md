@@ -4,7 +4,7 @@ Telegram bot + Telegram Mini App. **GRAM are virtual demo units only**: no block
 
 ## Features in this starter
 - `/start`, `/help`
-- `/check <amount> [ru|en]`: reserves the creator's virtual balance; first other Telegram user to press Claim receives the amount.
+- `/check <amount> [ru|en]`: reserves the creator's virtual balance; the first Telegram user to press Claim (including the creator) receives the amount.
 - `/setlang <ru|en>`
 - `/setbalance <amount>`: sets the caller's own demo balance.
 - `/addtx <+/-amount> [title]`: changes the caller's balance and records the operation.
