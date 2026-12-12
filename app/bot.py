@@ -62,7 +62,11 @@ async def setbalance(m: Message):
     try:
         if len(p)!=2: raise ValueError("Использование: /setbalance <сумма>")
         n=amount_int(p[1]); await db.set_balance(m.from_user.id,n)
-        await m.answer(f"Баланс установлен: <b>{n} GRAM</b> (виртуально).")
+        saved = await db.get_user(m.from_user.id)
+        await m.answer(
+            f"Баланс в базе установлен: <b>{saved['balance']} GRAM</b>.\n"
+            "Откройте мини-приложение заново, чтобы увидеть обновление."
+        )
     except ValueError as e: await m.answer(str(e))
 
 @dp.message(Command("addtx"))
