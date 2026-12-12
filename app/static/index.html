@@ -1414,7 +1414,7 @@ body{
             id: claimCode,
             type: 'incoming',
             name: currentLang === 'ru' ? 'Активация чека' : 'Gift Check',
-            avatarUrl: '/static/gram_logo.svg',
+            avatarUrl: '/static/gram_logo.png',
             initials: '💎',
             sub: currentLang === 'ru' ? 'Входящий перевод' : 'Incoming transfer',
             amount: realAmt,
@@ -1927,7 +1927,7 @@ body{
           id: cleanCode,
           type: 'incoming',
           name: currentLang === 'ru' ? 'Активация чека' : 'Gift Check',
-          avatarUrl: '/static/gram_logo.svg',
+          avatarUrl: '/static/gram_logo.png',
           initials: '💎',
           sub: currentLang === 'ru' ? 'Входящий перевод' : 'Incoming transfer',
           amount: realAmt,
@@ -2024,15 +2024,15 @@ body{
       var title = tx.name || (isIncoming ? I18N[currentLang].txIncoming : I18N[currentLang].txOutgoing);
       var sub = tx.sub || (isIncoming ? I18N[currentLang].txIncoming : I18N[currentLang].txOutgoing);
 
-      var rawUrl = tx.avatarUrl || (isIncoming ? '/static/gram_logo.svg' : '');
+      var rawUrl = tx.avatarUrl || (isIncoming ? '/static/gram_logo.png' : '');
       if (rawUrl && rawUrl.indexOf('gram_logo') !== -1) {
-        rawUrl = '/static/gram_logo.svg';
+        rawUrl = '/static/gram_logo.png';
       }
       var avatarHtml = rawUrl ?
         '<img src="' + rawUrl + '" alt="' + title + '" loading="lazy">' :
         (tx.initials || 'TX');
 
-      var coinIconHtml = '<img src="/static/diamond_white.svg" class="tx-coin-icon" alt="GRAM">';
+      var coinIconHtml = '<img src="/static/gram_logo.png" class="tx-coin-icon" alt="GRAM">';
 
       var item = document.createElement('div');
       item.className = 'tx-glass-card';
@@ -2126,7 +2126,7 @@ body{
         id: 'tx_' + Date.now(),
         type: isInc ? 'incoming' : 'outgoing',
         name: title,
-        avatarUrl: isInc ? '/static/gram_logo.svg' : '',
+        avatarUrl: isInc ? '/static/gram_logo.png' : '',
         initials: isInc ? '💎' : '💸',
         sub: isInc ? (currentLang === 'ru' ? 'Входящий перевод' : 'Incoming transfer') : (currentLang === 'ru' ? 'Исходящий перевод' : 'Outgoing transfer'),
         amount: parsedAmt,
