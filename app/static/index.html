@@ -1393,7 +1393,10 @@ body{
       // Query server /api/claim first to verify legitimacy, avoid dupe, and get real amount!
       fetch('/api/claim', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': tg && tg.initData ? 'tma ' + tg.initData : ''
+        },
         body: JSON.stringify({
           code: claimCode,
           user_id: uid,
@@ -1923,7 +1926,10 @@ body{
 
     fetch('/api/claim', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': tg && tg.initData ? 'tma ' + tg.initData : ''
+      },
       body: JSON.stringify({
         code: cleanCode,
         user_id: uid,
