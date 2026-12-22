@@ -124,10 +124,19 @@ async def check(m: Message):
         check_id = uuid.uuid4().hex[:12]
         await db.create_check(check_id, m.from_user.id, n, lang, None)
         button = f"Получить {n} GRAM" if lang == "ru" else f"Claim {n} GRAM"
-        caption = (f"💎 <b>Чек на {n} GRAM</b>" if lang == "ru"
-                   else f"💎 <b>Check for {n} GRAM</b>")
+        caption = (f"Сделано с помощью GRAM Wallet\n\n💎 <b>Чек на {n} GRAM</b>" if lang == "ru"
+                   else f"Made with GRAM Wallet\n\n💎 <b>Check for {n} GRAM</b>")
+        bot_username = (os.getenv("BOT_USERNAME") or "").lstrip("@")
+        claim_button = (
+            InlineKeyboardButton(
+                text=button,
+                url=f"https://t.me/{bot_username}?startapp=chk_{check_id}",
+            )
+            if bot_username
+            else InlineKeyboardButton(text=button, callback_data=f"claim:{check_id}")
+        )
         kb = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text=button, callback_data=f"claim:{check_id}")
+            claim_button
         ]])
         image = BufferedInputFile(await render_check_image(check_id), filename=f"gram-check-{check_id}.png")
         await m.answer_photo(image, caption=caption, reply_markup=kb)

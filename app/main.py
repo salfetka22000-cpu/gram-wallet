@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import parse_qsl
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 import uvicorn
@@ -205,6 +205,36 @@ async def get_transactions(
         }
         for row in rows[:100]
     ]
+
+
+@app.post("/api/claim")
+async def claim_via_mini_app(
+    request: Request,
+    authorization: str | None = Header(default=None),
+):
+    """Claim a check for the Telegram user who opened the Mini App."""
+    auth = await authorized_user(authorization)
+    try:
+        payload = await request.json()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid request body")
+
+    check_id = str(payload.get("code", "")).lower()
+    if not check_id or len(check_id) > 64:
+        raise HTTPException(status_code=400, detail="Invalid check code")
+
+    check = await db.claim_check(check_id, auth["id"])
+    if not check:
+        return {"ok": False, "already_claimed": True}
+
+    user = await db.get_user(auth["id"])
+    return {
+        "ok": True,
+        "already_claimed": False,
+        "amount": check["amount"],
+        "new_balance": user["balance"],
+        "language": check["language"],
+    }
 
 
 @app.get("/health")
