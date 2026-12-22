@@ -20,6 +20,7 @@ Telegram bot + Telegram Mini App. **GRAM are virtual demo units only**: no block
 4. In the app service Variables, set:
    - `BOT_TOKEN` = token from BotFather (keep secret)
    - `BOT_USERNAME` = bot username without `@`
+   - `MINI_APP_SHORT_NAME` = short name of the Main Mini App from BotFather
    - `WEBAPP_URL` = public Railway domain for this service, e.g. `https://your-app.up.railway.app`
    - `DATABASE_URL` = PostgreSQL connection string
 5. Generate a public domain for the app service. Set `WEBAPP_URL` to that exact HTTPS domain and redeploy.
