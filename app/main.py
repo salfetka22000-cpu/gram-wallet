@@ -165,7 +165,7 @@ async def check_page(check_id: str):
     html = ("<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>{safe_title}</title><meta property='og:type' content='website'>"
-            "<meta property='og:site_name' content='с помощью GRAM Wallet'>"
+            "<meta property='og:site_name' content='сделано с помощью GRAM Wallet'>"
             f"<meta property='og:title' content='{safe_title}'>"
             f"<meta property='og:description' content='{safe_desc}'>"
             f"<meta property='og:image' content='{image_url}'>"

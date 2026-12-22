@@ -2,7 +2,7 @@ import os, re, uuid
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.filters import Command, CommandStart
-from aiogram.types import BufferedInputFile, Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, LinkPreviewOptions, WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from . import db
 from .check_image import render_check_image
@@ -124,22 +124,34 @@ async def check(m: Message):
         check_id = uuid.uuid4().hex[:12]
         await db.create_check(check_id, m.from_user.id, n, lang, None)
         button = f"Получить {n} GRAM" if lang == "ru" else f"Claim {n} GRAM"
-        caption = (f"Сделано с помощью GRAM Wallet\n\n💎 <b>Чек на {n} GRAM</b>" if lang == "ru"
-                   else f"Made with GRAM Wallet\n\n💎 <b>Check for {n} GRAM</b>")
+        public_base = (os.getenv("PUBLIC_BASE_URL") or os.getenv("WEBAPP_URL") or "").rstrip("/")
+        if not public_base:
+            raise ValueError("Добавьте WEBAPP_URL в Railway Variables.")
+        check_url = f"{public_base}/chk/{check_id}?v={check_id}"
+        caption = (f"💎 <b>Чек на {n} GRAM</b>" if lang == "ru"
+                   else f"💎 <b>Check for {n} GRAM</b>")
         bot_username = (os.getenv("BOT_USERNAME") or "").lstrip("@")
+        mini_app_short_name = (os.getenv("MINI_APP_SHORT_NAME") or "").strip("/")
         claim_button = (
             InlineKeyboardButton(
                 text=button,
-                url=f"https://t.me/{bot_username}?startapp=chk_{check_id}",
+                url=f"https://t.me/{bot_username}/{mini_app_short_name}?startapp=chk_{check_id}",
             )
-            if bot_username
-            else InlineKeyboardButton(text=button, callback_data=f"claim:{check_id}")
+            if bot_username and mini_app_short_name
+            else InlineKeyboardButton(text=button, web_app=WebAppInfo(url=f"{public_base}/?claim={check_id}"))
         )
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             claim_button
         ]])
-        image = BufferedInputFile(await render_check_image(check_id), filename=f"gram-check-{check_id}.png")
-        await m.answer_photo(image, caption=caption, reply_markup=kb)
+        await m.answer(
+            caption,
+            reply_markup=kb,
+            link_preview_options=LinkPreviewOptions(
+                url=check_url,
+                prefer_large_media=True,
+                show_above_text=True,
+            ),
+        )
     except ValueError as e:
         await m.answer(str(e))
 
