@@ -123,8 +123,8 @@ async def check(m: Message):
         check_id = uuid.uuid4().hex[:12]
         await db.create_check(check_id, m.from_user.id, n, lang, None)
         button = f"Получить {n} GRAM" if lang == "ru" else f"Claim {n} GRAM"
-        caption = (f"💎 <b>Чек на {n} GRAM</b>\nНажмите кнопку ниже, чтобы получить его." if lang == "ru"
-                   else f"💎 <b>Check for {n} GRAM</b>\nPress the button below to claim it.")
+        caption = (f"💎 <b>Чек на {n} GRAM</b>" if lang == "ru"
+                   else f"💎 <b>Check for {n} GRAM</b>")
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             InlineKeyboardButton(text=button, callback_data=f"claim:{check_id}")
         ]])
