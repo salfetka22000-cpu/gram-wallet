@@ -128,8 +128,6 @@ async def check(m: Message):
         if not public_base:
             raise ValueError("Добавьте WEBAPP_URL в Railway Variables.")
         check_url = f"{public_base}/chk/{check_id}?v={check_id}"
-        caption = (f"💎 <b>Чек на {n} GRAM</b>" if lang == "ru"
-                   else f"💎 <b>Check for {n} GRAM</b>")
         bot_username = (os.getenv("BOT_USERNAME") or "").lstrip("@")
         mini_app_short_name = (os.getenv("MINI_APP_SHORT_NAME") or "").strip("/")
         claim_button = (
@@ -144,7 +142,7 @@ async def check(m: Message):
             claim_button
         ]])
         await m.answer(
-            caption,
+            "\u2063",
             reply_markup=kb,
             link_preview_options=LinkPreviewOptions(
                 url=check_url,
