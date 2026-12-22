@@ -12,11 +12,10 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 import uvicorn
-from io import BytesIO
-from PIL import Image, ImageDraw, ImageFont
 
 from . import db
 from .bot import run_polling
+from .check_image import render_check_image
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -117,43 +116,6 @@ async def lifespan(app: FastAPI):
 
 
 
-def _font(size: int, bold: bool = False):
-    candidates = [
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-        "/usr/share/fonts/truetype/liberation2/LiberationSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
-    ]
-    for candidate in candidates:
-        if Path(candidate).is_file():
-            return ImageFont.truetype(candidate, size=size)
-    return ImageFont.load_default()
-
-
-async def _check_image_bytes(check_id: str) -> bytes:
-    row = await db.get_check(check_id)
-    if not row:
-        raise HTTPException(status_code=404, detail="Check not found")
-    template = STATIC_DIR / "check_template.png"
-    if not template.is_file():
-        raise HTTPException(status_code=500, detail="Check image template is missing")
-    image = Image.open(template).convert("RGB")
-    draw = ImageDraw.Draw(image)
-    w, h = image.size
-    code = " ".join(check_id[i:i+4].upper() for i in range(0, min(len(check_id), 16), 4))
-    amount = f"{row['amount']} Grams"
-    user = await db.get_user(row["creator_id"])
-    name = (user["display_name"] or "GRAM User")[:28]
-    code_font = _font(max(18, int(w * .015)), True)
-    amount_font = _font(max(48, int(w * .062)), True)
-    name_font = _font(max(18, int(w * .020)), True)
-    draw.text((int(w * .035), int(h * .045)), code, font=code_font, fill=(185, 218, 255))
-    box = draw.textbbox((0, 0), amount, font=amount_font)
-    draw.text(((w - (box[2] - box[0])) / 2, int(h * .62)), amount, font=amount_font, fill=(255, 255, 255))
-    draw.text((int(w * .04), int(h * .925)), name, font=name_font, fill=(245, 250, 255))
-    out = BytesIO()
-    image.save(out, format="PNG", optimize=True)
-    return out.getvalue()
-
-
 app = FastAPI(title="GRAM Wallet", lifespan=lifespan)
 
 # Serve files from app/static regardless of the process working directory.
@@ -181,7 +143,10 @@ async def send_page():
 
 @app.get("/chk-image/{check_id}")
 async def check_image(check_id: str):
-    data = await _check_image_bytes(check_id)
+    try:
+        data = await render_check_image(check_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Check not found")
     return Response(content=data, media_type="image/png", headers={"Cache-Control": "public, max-age=300"})
 
 
