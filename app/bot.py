@@ -108,6 +108,7 @@ async def setname(m: Message):
     if len(p)!=2 or len(p[1])>40: return await m.answer("Использование: /setname <имя до 40 символов>")
     await db.set_name(m.from_user.id,p[1]); await m.answer("Имя на чеках обновлено.")
 
+@dp.business_message(Command("check"))
 @dp.message(Command("check"))
 async def check(m: Message):
     await register(m)
