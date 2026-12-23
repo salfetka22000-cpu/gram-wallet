@@ -158,22 +158,18 @@ async def check_page(check_id: str):
     base = (os.getenv("PUBLIC_BASE_URL") or os.getenv("WEBAPP_URL") or "").rstrip("/")
     image_url = f"{base}/chk-image/{check_id}"
     amount = int(row["amount"])
-    title = f"Чек на {amount} GRAM — GRAM Wallet"
-    description = "Внутренний виртуальный чек GRAM Wallet. Не является переводом криптовалюты или чеком @wallet."
+    title = "сделано с помощью @wallet"
     safe_title = title.replace("&", "&amp;").replace("<", "&lt;").replace('"', "&quot;")
-    safe_desc = description.replace("&", "&amp;").replace('"', "&quot;")
     html = ("<!doctype html><html lang='ru'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>{safe_title}</title><meta property='og:type' content='website'>"
-            "<meta property='og:site_name' content='сделано с помощью GRAM Wallet'>"
-            f"<meta property='og:title' content='{safe_title}'>"
-            f"<meta property='og:description' content='{safe_desc}'>"
+            "<meta property='og:site_name' content='сделано с помощью @wallet'>"
             f"<meta property='og:image' content='{image_url}'>"
             "<meta property='og:image:width' content='1280'><meta property='og:image:height' content='868'>"
             "<meta name='twitter:card' content='summary_large_image'></head>"
             f"<body style='font-family:Arial;background:#101318;color:white;text-align:center;padding:24px'>"
             f"<img src='{image_url}' style='max-width:100%;height:auto;border-radius:12px'>"
-            f"<h2>{safe_title}</h2><p>{safe_desc}</p></body></html>")
+            f"<h2>{safe_title}</h2></body></html>")
     return HTMLResponse(html)
 
 

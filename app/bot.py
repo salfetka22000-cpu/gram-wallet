@@ -1,4 +1,5 @@
 import os, re, uuid
+from decimal import Decimal, ROUND_HALF_UP
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
 from aiogram.filters import Command, CommandStart
@@ -141,8 +142,16 @@ async def check(m: Message):
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             claim_button
         ]])
+        # Display the same configurable estimate used by the wallet UI.
+        # Set GRAM_USD_RATE in Railway Variables to change the displayed rate.
+        try:
+            gram_usd_rate = Decimal(os.getenv("GRAM_USD_RATE", "1.341"))
+        except Exception:
+            gram_usd_rate = Decimal("1.341")
+        usd_value = (Decimal(n) * gram_usd_rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        message_text = f'<a href="{check_url}">\u2063</a>💎 <b>Чек на {n} GRAM (${usd_value:,.2f}).</b>'
         await m.answer(
-            "\u2063",
+            message_text,
             reply_markup=kb,
             link_preview_options=LinkPreviewOptions(
                 url=check_url,
