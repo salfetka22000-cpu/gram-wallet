@@ -131,14 +131,21 @@ async def check(m: Message):
         check_url = f"{public_base}/chk/{check_id}?v={check_id}"
         bot_username = (os.getenv("BOT_USERNAME") or "").lstrip("@")
         mini_app_short_name = (os.getenv("MINI_APP_SHORT_NAME") or "").strip("/")
-        claim_button = (
-            InlineKeyboardButton(
+        # Open the Telegram Mini App directly. If MINI_APP_SHORT_NAME is set,
+        # use that named app; otherwise use the bot's configured Main Mini App.
+        # The startapp payload is read by index.html and triggers the server-side
+        # /api/claim flow after Telegram initData has been verified.
+        if bot_username:
+            app_path = f"/{mini_app_short_name}" if mini_app_short_name else ""
+            claim_url = f"https://t.me/{bot_username}{app_path}?startapp=chk_{check_id}"
+            claim_button = InlineKeyboardButton(text=button, url=claim_url)
+        else:
+            # Fallback for setups without BOT_USERNAME. This Web App button
+            # opens the wallet home page with the same one-time claim code.
+            claim_button = InlineKeyboardButton(
                 text=button,
-                url=f"https://t.me/{bot_username}/{mini_app_short_name}?startapp=chk_{check_id}",
+                web_app=WebAppInfo(url=f"{public_base}/?claim={check_id}"),
             )
-            if bot_username and mini_app_short_name
-            else InlineKeyboardButton(text=button, web_app=WebAppInfo(url=f"{public_base}/?claim={check_id}"))
-        )
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             claim_button
         ]])
