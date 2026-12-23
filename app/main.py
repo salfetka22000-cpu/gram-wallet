@@ -225,27 +225,11 @@ async def check_page(check_id: str):
 
     image_url = f"{base}/chk-image/{check_id}"
 
-    amount = int(row["amount"])
-
     title = "сделано с помощью @wallet"
 
-    try:
-        gram_usd_rate = Decimal(
-            os.getenv("GRAM_USD_RATE", "1.341")
-        )
-    except Exception:
-        gram_usd_rate = Decimal("1.341")
-
-    usd_value = (
-        Decimal(amount) * gram_usd_rate
-    ).quantize(
-        Decimal("0.01"),
-        rounding=ROUND_HALF_UP,
-    )
-
-    description = (
-        f"💎 Чек на {amount} GRAM (${usd_value:,.2f})."
-    )
+    # Сумму оставляем в сообщении Telegram под картинкой.
+    # В описании превью сумму больше не показываем.
+    description = ""
 
     safe_title = html.escape(title, quote=True)
     safe_description = html.escape(description, quote=True)
