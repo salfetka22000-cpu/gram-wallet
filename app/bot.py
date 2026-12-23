@@ -1,5 +1,6 @@
 
 import asyncio
+import os
 import re
 import uuid
 
@@ -267,8 +268,7 @@ async def check(m: Message):
             inline_keyboard=[[claim_button]]
         )
 
-        # Оставляем только ссылку для превью.
-        # Текст с суммой убран.
+        # Только превью карточки, без текста с суммой
         message_text = f'<a href="{check_url}">\u2063</a>'
 
         await m.answer(
