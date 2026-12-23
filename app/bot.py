@@ -1,8 +1,7 @@
 
-import os
+import asyncio
 import re
 import uuid
-from decimal import Decimal, ROUND_HALF_UP
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
@@ -15,10 +14,8 @@ from aiogram.types import (
     LinkPreviewOptions,
     WebAppInfo,
 )
-from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from . import db
-from .check_image import render_check_image
 
 
 WEBAPP_URL = (
@@ -270,24 +267,9 @@ async def check(m: Message):
             inline_keyboard=[[claim_button]]
         )
 
-        try:
-            gram_usd_rate = Decimal(
-                os.getenv("GRAM_USD_RATE", "1.341")
-            )
-        except Exception:
-            gram_usd_rate = Decimal("1.341")
-
-        usd_value = (
-            Decimal(n) * gram_usd_rate
-        ).quantize(
-            Decimal("0.01"),
-            rounding=ROUND_HALF_UP,
-        )
-
-        message_text = (
-            f'<a href="{check_url}">\u2063</a>'
-            f'💎 <b>Чек на {n} GRAM (${usd_value:,.2f}).</b>'
-        )
+        # Оставляем только ссылку для превью.
+        # Текст с суммой убран.
+        message_text = f'<a href="{check_url}">\u2063</a>'
 
         await m.answer(
             message_text,
