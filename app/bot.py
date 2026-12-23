@@ -129,23 +129,16 @@ async def check(m: Message):
         if not public_base:
             raise ValueError("Добавьте WEBAPP_URL в Railway Variables.")
         check_url = f"{public_base}/chk/{check_id}?v={check_id}"
-        bot_username = (os.getenv("BOT_USERNAME") or "").lstrip("@")
-        mini_app_short_name = (os.getenv("MINI_APP_SHORT_NAME") or "").strip("/")
-        # Open the Telegram Mini App directly. If MINI_APP_SHORT_NAME is set,
-        # use that named app; otherwise use the bot's configured Main Mini App.
-        # The startapp payload is read by index.html and triggers the server-side
-        # /api/claim flow after Telegram initData has been verified.
-        if bot_username:
-            app_path = f"/{mini_app_short_name}" if mini_app_short_name else ""
-            claim_url = f"https://t.me/{bot_username}{app_path}?startapp=chk_{check_id}"
-            claim_button = InlineKeyboardButton(text=button, url=claim_url)
-        else:
-            # Fallback for setups without BOT_USERNAME. This Web App button
-            # opens the wallet home page with the same one-time claim code.
-            claim_button = InlineKeyboardButton(
-                text=button,
-                web_app=WebAppInfo(url=f"{public_base}/?claim={check_id}"),
-            )
+        # Use a native Telegram Web App button, not a t.me deep link.
+        # A t.me/...?...startapp link opens the bot chat when Main Mini App /
+        # short name is not configured in BotFather. WebAppInfo launches the
+        # actual Mini App from the bot chat and passes the one-time claim code
+        # to the wallet home page. The page then calls /api/claim; the backend
+        # validates Telegram initData and credits the check exactly once.
+        claim_button = InlineKeyboardButton(
+            text=button,
+            web_app=WebAppInfo(url=f"{public_base}/?claim={check_id}"),
+        )
         kb = InlineKeyboardMarkup(inline_keyboard=[[
             claim_button
         ]])
