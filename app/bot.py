@@ -369,6 +369,17 @@ async def check(m: Message):
         if lang not in ("ru", "en"):
             raise ValueError("Язык должен быть ru или en.")
 
+        public_base = (
+            os.getenv("PUBLIC_BASE_URL")
+            or os.getenv("WEBAPP_URL")
+            or ""
+        ).rstrip("/")
+
+        if not public_base:
+            raise ValueError(
+                "Добавьте WEBAPP_URL в Railway Variables."
+            )
+
         check_id = uuid.uuid4().hex[:12]
 
         await db.create_check(
@@ -384,17 +395,6 @@ async def check(m: Message):
             if lang == "ru"
             else f"Claim {n} GRAM"
         )
-
-        public_base = (
-            os.getenv("PUBLIC_BASE_URL")
-            or os.getenv("WEBAPP_URL")
-            or ""
-        ).rstrip("/")
-
-        if not public_base:
-            raise ValueError(
-                "Добавьте WEBAPP_URL в Railway Variables."
-            )
 
         check_url = f"{public_base}/chk/{check_id}?v={check_id}"
 
@@ -428,6 +428,7 @@ async def check(m: Message):
             f'💎 <b>Чек на {n} GRAM (${usd_value:,.2f}).</b>'
         )
 
+        # Сначала отправляем чек.
         await m.answer(
             message_text,
             reply_markup=kb,
@@ -437,6 +438,12 @@ async def check(m: Message):
                 show_above_text=True,
             ),
         )
+
+        # После успешной отправки удаляем команду.
+        try:
+            await m.delete()
+        except Exception:
+            pass
 
     except ValueError as e:
         await m.answer(str(e))
