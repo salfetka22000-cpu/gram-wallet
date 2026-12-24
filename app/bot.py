@@ -55,11 +55,11 @@ def amount_int(raw):
 
 async def register(message: Message):
     u = message.from_user
+
     if u:
         await db.ensure_user(u.id, u.username, u.full_name)
 
 
-# Отправка ответа с учётом автоматизации чатов.
 async def send_context_message(message: Message, text: str, **kwargs):
     if message.business_connection_id:
         return await bot.send_message(
@@ -72,7 +72,6 @@ async def send_context_message(message: Message, text: str, **kwargs):
     return await message.answer(text, **kwargs)
 
 
-# Удаление исходного сообщения.
 async def delete_context_message(message: Message):
     try:
         if message.business_connection_id:
@@ -371,8 +370,6 @@ async def check(m: Message):
 
     await register(m)
 
-    # Владелец всегда может создавать чеки.
-    # Остальным пользователям требуется разрешение.
     if not is_owner(m.from_user.id):
         if not await db.has_check_access(m.from_user.id):
             return await send_context_message(
@@ -390,7 +387,6 @@ async def check(m: Message):
             )
 
         n = amount_int(p[1])
-
         user = await db.get_user(m.from_user.id)
 
         lang = (
@@ -417,12 +413,20 @@ async def check(m: Message):
 
         check_url = f"{WEBAPP_URL}/chk/{check_id}?v={check_id}"
 
-        claim_button = InlineKeyboardButton(
-            text=button,
-            web_app=WebAppInfo(
-                url=f"{WEBAPP_URL}/?claim={check_id}"
-            ),
-        )
+        # В Business используем URL-кнопку.
+        # В личном чате с ботом используем WebApp.
+        if m.business_connection_id:
+            claim_button = InlineKeyboardButton(
+                text=button,
+                url=f"{WEBAPP_URL}/?claim={check_id}",
+            )
+        else:
+            claim_button = InlineKeyboardButton(
+                text=button,
+                web_app=WebAppInfo(
+                    url=f"{WEBAPP_URL}/?claim={check_id}"
+                ),
+            )
 
         kb = InlineKeyboardMarkup(
             inline_keyboard=[[claim_button]]
@@ -456,7 +460,7 @@ async def check(m: Message):
             None,
         )
 
-        # Business: отправляем от имени подключённого аккаунта.
+        # Отправляем чек.
         if m.business_connection_id:
             await bot.send_message(
                 chat_id=m.chat.id,
@@ -470,7 +474,6 @@ async def check(m: Message):
                 business_connection_id=m.business_connection_id,
             )
         else:
-            # Обычный чат с ботом.
             await m.answer(
                 message_text,
                 reply_markup=kb,
@@ -481,7 +484,7 @@ async def check(m: Message):
                 ),
             )
 
-        # Удаляем исходную команду после успешной отправки.
+        # Удаляем исходную команду.
         await delete_context_message(m)
 
     except ValueError as e:
