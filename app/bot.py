@@ -14,7 +14,6 @@ from aiogram.types import (
     InlineKeyboardMarkup,
     InlineKeyboardButton,
     LinkPreviewOptions,
-    WebAppInfo,
 )
 
 from . import db
@@ -445,25 +444,15 @@ async def check(m: Message):
             f"{WEBAPP_URL}/chk/{check_id}?v={check_id}"
         )
 
-        # Telegram Mini App deep link.
+        # Telegram Mini App deep link с ID чека.
         claim_url = (
             f"{MINI_APP_LINK}?startapp={check_id}"
         )
 
-        # Business: обычная URL-кнопка.
-        # Личный чат: Telegram Mini App WebApp-кнопка.
-        if m.business_connection_id:
-            claim_button = InlineKeyboardButton(
-                text=button,
-                url=claim_url,
-            )
-        else:
-            claim_button = InlineKeyboardButton(
-                text=button,
-                web_app=WebAppInfo(
-                    url=f"{WEBAPP_URL}/?claim={check_id}"
-                ),
-            )
+        claim_button = InlineKeyboardButton(
+            text=button,
+            url=claim_url,
+        )
 
         kb = InlineKeyboardMarkup(
             inline_keyboard=[[claim_button]]
