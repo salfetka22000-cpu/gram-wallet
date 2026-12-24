@@ -26,6 +26,8 @@ WEBAPP_URL = (
     or "https://ravishing-renewal-production.up.railway.app"
 ).rstrip("/")
 
+OWNER_ID = int(os.getenv("OWNER_ID", "0"))
+
 
 bot = Bot(
     token=os.environ["BOT_TOKEN"],
@@ -33,6 +35,10 @@ bot = Bot(
 )
 
 dp = Dispatcher()
+
+
+def is_owner(user_id: int) -> bool:
+    return OWNER_ID != 0 and user_id == OWNER_ID
 
 
 def amount_int(raw):
@@ -74,23 +80,123 @@ async def start(m: Message):
     )
 
 
+# HELP
 @dp.message(Command("help"))
 async def help_cmd(m: Message):
     await register(m)
 
-    await m.answer(
-        "📌 <b>Команды GRAM Wallet</b>\n"
-        "/check &lt;сумма&gt; [en/ru] — создать чек в группе или личке\n"
+    text = (
+        "📌 <b>Команды GRAM Wallet</b>\n\n"
+        "<b>Пользовательские команды:</b>\n"
+        "/check &lt;сумма&gt; [ru|en] — создать чек\n"
         "/setlang &lt;ru|en&gt; — язык чеков\n"
-        "/setbalance &lt;сумма&gt; — установить свой виртуальный баланс\n"
-        "/addtx &lt;+/-сумма&gt; [название] — изменить баланс и добавить операцию\n"
+        "/setbalance &lt;сумма&gt; — установить виртуальный баланс\n"
+        "/addtx &lt;+/-сумма&gt; [название] — изменить баланс\n"
         "/deltx &lt;номер|last|all&gt; — удалить запись из истории\n"
         "/txs — история операций\n"
         "/setname &lt;имя&gt; — имя на чеках\n\n"
-        "Чеки резервируют сумму с баланса автора; получить чек может любой пользователь, включая автора. Первый нажавший получает сумму."
+        "<b>Команды владельца:</b>\n"
+        "/giveaccess &lt;ID&gt; — выдать постоянный доступ\n"
+        "/giveaccess &lt;ID&gt; &lt;дни&gt; — выдать доступ на срок\n"
+        "/removeaccess &lt;ID&gt; — отозвать доступ\n\n"
+        "Чеки резервируют сумму с баланса автора. "
+        "Получить чек может любой пользователь, включая автора. "
+        "Первый нажавший получает сумму."
     )
 
+    await m.answer(text)
 
+
+# GIVE ACCESS
+@dp.message(Command("giveaccess"))
+async def giveaccess(m: Message):
+    if not is_owner(m.from_user.id):
+        return await m.answer(
+            "⛔ Эта команда доступна только владельцу."
+        )
+
+    p = (m.text or "").split()
+
+    try:
+        if len(p) not in (2, 3):
+            raise ValueError(
+                "Использование:\n"
+                "/giveaccess ID — навсегда\n"
+                "/giveaccess ID 7 — на 7 дней"
+            )
+
+        if not p[1].isdigit():
+            raise ValueError("Telegram ID должен быть числом.")
+
+        target_id = int(p[1])
+
+        if target_id <= 0:
+            raise ValueError("Некорректный Telegram ID.")
+
+        days = None
+
+        if len(p) == 3:
+            if not p[2].isdigit():
+                raise ValueError("Количество дней должно быть числом.")
+
+            days = int(p[2])
+
+            if not 1 <= days <= 36500:
+                raise ValueError(
+                    "Срок должен быть от 1 до 36500 дней."
+                )
+
+        await db.grant_check_access(target_id, days)
+
+        if days is None:
+            await m.answer(
+                f"✅ Пользователю <code>{target_id}</code> "
+                "выдан постоянный доступ к созданию чеков."
+            )
+        else:
+            await m.answer(
+                f"✅ Пользователю <code>{target_id}</code> "
+                f"выдан доступ к созданию чеков на {days} дн."
+            )
+
+    except ValueError as e:
+        await m.answer(str(e))
+
+
+# REMOVE ACCESS
+@dp.message(Command("removeaccess"))
+async def removeaccess(m: Message):
+    if not is_owner(m.from_user.id):
+        return await m.answer(
+            "⛔ Эта команда доступна только владельцу."
+        )
+
+    p = (m.text or "").split()
+
+    if (
+        len(p) != 2
+        or not p[1].isdigit()
+        or int(p[1]) <= 0
+    ):
+        return await m.answer(
+            "Использование: /removeaccess 123456789"
+        )
+
+    target_id = int(p[1])
+
+    removed = await db.remove_check_access(target_id)
+
+    if removed:
+        await m.answer(
+            f"✅ Доступ пользователя <code>{target_id}</code> отозван."
+        )
+    else:
+        await m.answer(
+            "У этого пользователя нет записи доступа."
+        )
+
+
+# LANGUAGE
 @dp.message(Command("setlang"))
 async def setlang(m: Message):
     await register(m)
@@ -98,12 +204,15 @@ async def setlang(m: Message):
     p = m.text.split()
 
     if len(p) != 2 or p[1] not in ("ru", "en"):
-        return await m.answer("Использование: /setlang ru или /setlang en")
+        return await m.answer(
+            "Использование: /setlang ru или /setlang en"
+        )
 
     await db.set_language(m.from_user.id, p[1])
     await m.answer("Язык чеков обновлён.")
 
 
+# SET BALANCE
 @dp.message(Command("setbalance"))
 async def setbalance(m: Message):
     await register(m)
@@ -120,7 +229,8 @@ async def setbalance(m: Message):
         saved = await db.get_user(m.from_user.id)
 
         await m.answer(
-            f"Баланс в базе установлен: <b>{saved['balance']} GRAM</b>.\n"
+            f"Баланс в базе установлен: "
+            f"<b>{saved['balance']} GRAM</b>.\n"
             "Откройте мини-приложение заново, чтобы увидеть обновление."
         )
 
@@ -128,6 +238,7 @@ async def setbalance(m: Message):
         await m.answer(str(e))
 
 
+# ADD TRANSACTION
 @dp.message(Command("addtx"))
 async def addtx(m: Message):
     await register(m)
@@ -142,7 +253,9 @@ async def addtx(m: Message):
         raw = parts[0]
 
         if not re.fullmatch(r"[+-]\d+", raw):
-            raise ValueError("Укажите сумму со знаком, например +50 или -20.")
+            raise ValueError(
+                "Укажите сумму со знаком, например +50 или -20."
+            )
 
         n = int(raw)
 
@@ -155,12 +268,15 @@ async def addtx(m: Message):
             parts[1] if len(parts) > 1 else "Ручная операция",
         )
 
-        await m.answer(f"Операция добавлена. Баланс: <b>{bal} GRAM</b>.")
+        await m.answer(
+            f"Операция добавлена. Баланс: <b>{bal} GRAM</b>."
+        )
 
     except ValueError as e:
         await m.answer(str(e))
 
 
+# TRANSACTIONS
 @dp.message(Command("txs"))
 async def txs(m: Message):
     await register(m)
@@ -181,6 +297,7 @@ async def txs(m: Message):
     await m.answer("\n".join(lines))
 
 
+# DELETE TRANSACTIONS
 @dp.message(Command("deltx"))
 async def deltx(m: Message):
     await register(m)
@@ -189,7 +306,9 @@ async def deltx(m: Message):
 
     try:
         if len(p) != 2:
-            raise ValueError("Использование: /deltx <номер|last|all>")
+            raise ValueError(
+                "Использование: /deltx <номер|last|all>"
+            )
 
         await db.delete_transactions(m.from_user.id, p[1])
         await m.answer("Записи удалены из истории.")
@@ -198,6 +317,7 @@ async def deltx(m: Message):
         await m.answer(str(e))
 
 
+# SET NAME
 @dp.message(Command("setname"))
 async def setname(m: Message):
     await register(m)
@@ -205,28 +325,46 @@ async def setname(m: Message):
     p = m.text.split(maxsplit=1)
 
     if len(p) != 2 or len(p[1]) > 40:
-        return await m.answer("Использование: /setname <имя до 40 символов>")
+        return await m.answer(
+            "Использование: /setname <имя до 40 символов>"
+        )
 
     await db.set_name(m.from_user.id, p[1])
     await m.answer("Имя на чеках обновлено.")
 
 
+# CREATE CHECK
 @dp.business_message(Command("check"))
 @dp.message(Command("check"))
 async def check(m: Message):
     await register(m)
 
+    # Владелец всегда может создавать чеки.
+    # Остальным пользователям требуется разрешение.
+    if not is_owner(m.from_user.id):
+        if not await db.has_check_access(m.from_user.id):
+            return await m.answer(
+                "⛔ У вас нет доступа к созданию чеков.\n"
+                "Обратитесь к владельцу бота."
+            )
+
     p = (m.text or "").split()
 
     try:
         if len(p) not in (2, 3):
-            raise ValueError("Использование: /check <сумма> [ru|en]")
+            raise ValueError(
+                "Использование: /check <сумма> [ru|en]"
+            )
 
         n = amount_int(p[1])
 
         user = await db.get_user(m.from_user.id)
 
-        lang = p[2].lower() if len(p) == 3 else user["language"]
+        lang = (
+            p[2].lower()
+            if len(p) == 3
+            else user["language"]
+        )
 
         if lang not in ("ru", "en"):
             raise ValueError("Язык должен быть ru или en.")
@@ -254,7 +392,9 @@ async def check(m: Message):
         ).rstrip("/")
 
         if not public_base:
-            raise ValueError("Добавьте WEBAPP_URL в Railway Variables.")
+            raise ValueError(
+                "Добавьте WEBAPP_URL в Railway Variables."
+            )
 
         check_url = f"{public_base}/chk/{check_id}?v={check_id}"
 
@@ -283,7 +423,6 @@ async def check(m: Message):
             rounding=ROUND_HALF_UP,
         )
 
-        # Сумма остаётся под картинкой.
         message_text = (
             f'<a href="{check_url}">\u2063</a>'
             f'💎 <b>Чек на {n} GRAM (${usd_value:,.2f}).</b>'
@@ -303,6 +442,7 @@ async def check(m: Message):
         await m.answer(str(e))
 
 
+# CLAIM CHECK
 @dp.callback_query(F.data.startswith("claim:"))
 async def claim(c: CallbackQuery):
     await db.ensure_user(
@@ -314,7 +454,10 @@ async def claim(c: CallbackQuery):
     check_id = c.data.split(":", 1)[1]
 
     try:
-        row = await db.claim_check(check_id, c.from_user.id)
+        row = await db.claim_check(
+            check_id,
+            c.from_user.id,
+        )
 
         if not row:
             await c.answer(
@@ -345,7 +488,9 @@ async def claim(c: CallbackQuery):
         )
 
         try:
-            await c.message.edit_reply_markup(reply_markup=claimed_kb)
+            await c.message.edit_reply_markup(
+                reply_markup=claimed_kb
+            )
         except Exception:
             pass
 
@@ -355,7 +500,10 @@ async def claim(c: CallbackQuery):
 
 @dp.callback_query(F.data == "claimed")
 async def already_claimed(c: CallbackQuery):
-    await c.answer("Этот чек уже получен.", show_alert=True)
+    await c.answer(
+        "Этот чек уже получен.",
+        show_alert=True,
+    )
 
 
 async def run_polling():
