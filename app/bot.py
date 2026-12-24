@@ -448,14 +448,11 @@ async def check(m: Message):
             f"{WEBAPP_URL}/chk/{check_id}?v={check_id}"
         )
 
-        # Telegram Mini App deep link с ID чека.
-        claim_url = (
-            f"{MINI_APP_LINK}?startapp={check_id}"
-        )
-
+        # Кнопка вызывает callback бота, чтобы после получения
+        # бот мог заменить её текст на «Получено».
         claim_button = InlineKeyboardButton(
             text=button,
-            url=claim_url,
+            callback_data=f"claim:{check_id}",
         )
 
         kb = InlineKeyboardMarkup(
