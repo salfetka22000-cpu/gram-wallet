@@ -91,17 +91,21 @@ async def send_context_message(
 
 
 async def delete_context_message(message: Message):
+    """Удаляет исходную команду в обычном или Business-чате."""
     try:
         if message.business_connection_id:
-            await bot.delete_message(
-                chat_id=message.chat.id,
-                message_id=message.message_id,
+            await bot.delete_business_messages(
                 business_connection_id=message.business_connection_id,
+                message_ids=[message.message_id],
             )
         else:
             await message.delete()
-    except Exception:
-        pass
+
+        print(f"Команда удалена: {message.message_id}")
+
+    except Exception as e:
+        # Не скрываем ошибку: её причину можно увидеть в логах Railway.
+        print(f"Не удалось удалить команду {message.message_id}: {e}")
 
 
 # START
