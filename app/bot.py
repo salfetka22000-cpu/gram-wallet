@@ -55,7 +55,36 @@ def amount_int(raw):
 
 async def register(message: Message):
     u = message.from_user
-    await db.ensure_user(u.id, u.username, u.full_name)
+    if u:
+        await db.ensure_user(u.id, u.username, u.full_name)
+
+
+# Отправка ответа с учётом автоматизации чатов.
+async def send_context_message(message: Message, text: str, **kwargs):
+    if message.business_connection_id:
+        return await bot.send_message(
+            chat_id=message.chat.id,
+            text=text,
+            business_connection_id=message.business_connection_id,
+            **kwargs,
+        )
+
+    return await message.answer(text, **kwargs)
+
+
+# Удаление исходного сообщения.
+async def delete_context_message(message: Message):
+    try:
+        if message.business_connection_id:
+            await bot.delete_message(
+                chat_id=message.chat.id,
+                message_id=message.message_id,
+                business_connection_id=message.business_connection_id,
+            )
+        else:
+            await message.delete()
+    except Exception:
+        pass
 
 
 # START
@@ -201,7 +230,7 @@ async def removeaccess(m: Message):
 async def setlang(m: Message):
     await register(m)
 
-    p = m.text.split()
+    p = (m.text or "").split()
 
     if len(p) != 2 or p[1] not in ("ru", "en"):
         return await m.answer(
@@ -217,7 +246,7 @@ async def setlang(m: Message):
 async def setbalance(m: Message):
     await register(m)
 
-    p = m.text.split()
+    p = (m.text or "").split()
 
     try:
         if len(p) != 2:
@@ -243,7 +272,7 @@ async def setbalance(m: Message):
 async def addtx(m: Message):
     await register(m)
 
-    p = m.text.split(maxsplit=1)
+    p = (m.text or "").split(maxsplit=1)
 
     try:
         if len(p) < 2:
@@ -302,7 +331,7 @@ async def txs(m: Message):
 async def deltx(m: Message):
     await register(m)
 
-    p = m.text.split()
+    p = (m.text or "").split()
 
     try:
         if len(p) != 2:
@@ -322,7 +351,7 @@ async def deltx(m: Message):
 async def setname(m: Message):
     await register(m)
 
-    p = m.text.split(maxsplit=1)
+    p = (m.text or "").split(maxsplit=1)
 
     if len(p) != 2 or len(p[1]) > 40:
         return await m.answer(
@@ -337,15 +366,19 @@ async def setname(m: Message):
 @dp.business_message(Command("check"))
 @dp.message(Command("check"))
 async def check(m: Message):
+    if not m.from_user:
+        return
+
     await register(m)
 
     # Владелец всегда может создавать чеки.
     # Остальным пользователям требуется разрешение.
     if not is_owner(m.from_user.id):
         if not await db.has_check_access(m.from_user.id):
-            return await m.answer(
+            return await send_context_message(
+                m,
                 "⛔ У вас нет доступа к созданию чеков.\n"
-                "Обратитесь к владельцу бота."
+                "Обратитесь к владельцу бота.",
             )
 
     p = (m.text or "").split()
@@ -369,26 +402,12 @@ async def check(m: Message):
         if lang not in ("ru", "en"):
             raise ValueError("Язык должен быть ru или en.")
 
-        public_base = (
-            os.getenv("PUBLIC_BASE_URL")
-            or os.getenv("WEBAPP_URL")
-            or ""
-        ).rstrip("/")
-
-        if not public_base:
+        if not WEBAPP_URL:
             raise ValueError(
                 "Добавьте WEBAPP_URL в Railway Variables."
             )
 
         check_id = uuid.uuid4().hex[:12]
-
-        await db.create_check(
-            check_id,
-            m.from_user.id,
-            n,
-            lang,
-            None,
-        )
 
         button = (
             f"Получить {n} GRAM"
@@ -396,12 +415,12 @@ async def check(m: Message):
             else f"Claim {n} GRAM"
         )
 
-        check_url = f"{public_base}/chk/{check_id}?v={check_id}"
+        check_url = f"{WEBAPP_URL}/chk/{check_id}?v={check_id}"
 
         claim_button = InlineKeyboardButton(
             text=button,
             web_app=WebAppInfo(
-                url=f"{public_base}/?claim={check_id}"
+                url=f"{WEBAPP_URL}/?claim={check_id}"
             ),
         )
 
@@ -428,25 +447,45 @@ async def check(m: Message):
             f'💎 <b>Чек на {n} GRAM (${usd_value:,.2f}).</b>'
         )
 
-        # Сначала отправляем чек.
-        await m.answer(
-            message_text,
-            reply_markup=kb,
-            link_preview_options=LinkPreviewOptions(
-                url=check_url,
-                prefer_large_media=True,
-                show_above_text=True,
-            ),
+        # Создаём чек и резервируем сумму.
+        await db.create_check(
+            check_id,
+            m.from_user.id,
+            n,
+            lang,
+            None,
         )
 
-        # После успешной отправки удаляем команду.
-        try:
-            await m.delete()
-        except Exception:
-            pass
+        # Business: отправляем от имени подключённого аккаунта.
+        if m.business_connection_id:
+            await bot.send_message(
+                chat_id=m.chat.id,
+                text=message_text,
+                reply_markup=kb,
+                link_preview_options=LinkPreviewOptions(
+                    url=check_url,
+                    prefer_large_media=True,
+                    show_above_text=True,
+                ),
+                business_connection_id=m.business_connection_id,
+            )
+        else:
+            # Обычный чат с ботом.
+            await m.answer(
+                message_text,
+                reply_markup=kb,
+                link_preview_options=LinkPreviewOptions(
+                    url=check_url,
+                    prefer_large_media=True,
+                    show_above_text=True,
+                ),
+            )
+
+        # Удаляем исходную команду после успешной отправки.
+        await delete_context_message(m)
 
     except ValueError as e:
-        await m.answer(str(e))
+        await send_context_message(m, str(e))
 
 
 # CLAIM CHECK
