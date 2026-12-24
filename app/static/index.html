@@ -1356,19 +1356,34 @@ body{
 
   // ── Auto-Claim Check from URL / StartParam (Server-Authoritative Anti-Dupe) ──
   var claimCode = params.get('claim') || '';
-  var claimAmount = parseFloat(params.get('amount')) || 0;
-  var checkLang = '';
+var claimAmount = parseFloat(params.get('amount')) || 0;
+var checkLang = '';
 
-  var startParam = getStartParam();
-  if (startParam && startParam.startsWith('chk_')) {
+var startParam = getStartParam();
+
+if (startParam) {
+  if (startParam.startsWith('chk_')) {
     var sParts = startParam.substring(4).split('_');
-    if (!claimCode && sParts[0]) claimCode = sParts[0];
-    if (!claimAmount && sParts[1]) claimAmount = parseFloat(sParts[1]) || 0;
+
+    if (!claimCode && sParts[0]) {
+      claimCode = sParts[0];
+    }
+
+    if (!claimAmount && sParts[1]) {
+      claimAmount = parseFloat(sParts[1]) || 0;
+    }
+
     if (sParts.length >= 3) {
       var tag = sParts[2].toLowerCase();
-      if (tag === 'en' || tag === 'ru') checkLang = tag;
+
+      if (tag === 'en' || tag === 'ru') {
+        checkLang = tag;
+      }
     }
+  } else {
+    claimCode = startParam;
   }
+}
 
   // If check specifies a language, strictly apply it!
   if (checkLang && currentLang !== checkLang) {
