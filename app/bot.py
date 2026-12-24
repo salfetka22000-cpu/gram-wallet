@@ -26,6 +26,13 @@ WEBAPP_URL = (
     or "https://ravishing-renewal-production.up.railway.app"
 ).rstrip("/")
 
+BOT_USERNAME = "GramWalletAppBot"
+MINI_APP_SHORT_NAME = "GramWallet"
+
+MINI_APP_LINK = (
+    f"https://t.me/{BOT_USERNAME}/{MINI_APP_SHORT_NAME}"
+)
+
 OWNER_ID = int(os.getenv("OWNER_ID", "0"))
 
 
@@ -43,12 +50,16 @@ def is_owner(user_id: int) -> bool:
 
 def amount_int(raw):
     if not re.fullmatch(r"\d+", raw):
-        raise ValueError("Сумма должна быть целым положительным числом.")
+        raise ValueError(
+            "Сумма должна быть целым положительным числом."
+        )
 
     n = int(raw)
 
     if n <= 0 or n > 10_000_000:
-        raise ValueError("Сумма должна быть от 1 до 10 000 000 GRAM.")
+        raise ValueError(
+            "Сумма должна быть от 1 до 10 000 000 GRAM."
+        )
 
     return n
 
@@ -57,10 +68,18 @@ async def register(message: Message):
     u = message.from_user
 
     if u:
-        await db.ensure_user(u.id, u.username, u.full_name)
+        await db.ensure_user(
+            u.id,
+            u.username,
+            u.full_name,
+        )
 
 
-async def send_context_message(message: Message, text: str, **kwargs):
+async def send_context_message(
+    message: Message,
+    text: str,
+    **kwargs,
+):
     if message.business_connection_id:
         return await bot.send_message(
             chat_id=message.chat.id,
@@ -96,7 +115,7 @@ async def start(m: Message):
             [
                 InlineKeyboardButton(
                     text="👛 Открыть кошелёк",
-                    web_app=WebAppInfo(url=WEBAPP_URL),
+                    url=MINI_APP_LINK,
                 )
             ]
         ]
@@ -154,18 +173,24 @@ async def giveaccess(m: Message):
             )
 
         if not p[1].isdigit():
-            raise ValueError("Telegram ID должен быть числом.")
+            raise ValueError(
+                "Telegram ID должен быть числом."
+            )
 
         target_id = int(p[1])
 
         if target_id <= 0:
-            raise ValueError("Некорректный Telegram ID.")
+            raise ValueError(
+                "Некорректный Telegram ID."
+            )
 
         days = None
 
         if len(p) == 3:
             if not p[2].isdigit():
-                raise ValueError("Количество дней должно быть числом.")
+                raise ValueError(
+                    "Количество дней должно быть числом."
+                )
 
             days = int(p[2])
 
@@ -249,7 +274,9 @@ async def setbalance(m: Message):
 
     try:
         if len(p) != 2:
-            raise ValueError("Использование: /setbalance <сумма>")
+            raise ValueError(
+                "Использование: /setbalance <сумма>"
+            )
 
         n = amount_int(p[1])
         await db.set_balance(m.from_user.id, n)
@@ -275,7 +302,9 @@ async def addtx(m: Message):
 
     try:
         if len(p) < 2:
-            raise ValueError("Использование: /addtx +50 Название")
+            raise ValueError(
+                "Использование: /addtx +50 Название"
+            )
 
         parts = p[1].split(maxsplit=1)
         raw = parts[0]
@@ -338,7 +367,11 @@ async def deltx(m: Message):
                 "Использование: /deltx <номер|last|all>"
             )
 
-        await db.delete_transactions(m.from_user.id, p[1])
+        await db.delete_transactions(
+            m.from_user.id,
+            p[1],
+        )
+
         await m.answer("Записи удалены из истории.")
 
     except ValueError as e:
@@ -396,11 +429,8 @@ async def check(m: Message):
         )
 
         if lang not in ("ru", "en"):
-            raise ValueError("Язык должен быть ru или en.")
-
-        if not WEBAPP_URL:
             raise ValueError(
-                "Добавьте WEBAPP_URL в Railway Variables."
+                "Язык должен быть ru или en."
             )
 
         check_id = uuid.uuid4().hex[:12]
@@ -411,14 +441,21 @@ async def check(m: Message):
             else f"Claim {n} GRAM"
         )
 
-        check_url = f"{WEBAPP_URL}/chk/{check_id}?v={check_id}"
+        check_url = (
+            f"{WEBAPP_URL}/chk/{check_id}?v={check_id}"
+        )
 
-        # В Business используем URL-кнопку.
-        # В личном чате с ботом используем WebApp.
+        # Telegram Mini App deep link.
+        claim_url = (
+            f"{MINI_APP_LINK}?startapp={check_id}"
+        )
+
+        # Business: обычная URL-кнопка.
+        # Личный чат: Telegram Mini App WebApp-кнопка.
         if m.business_connection_id:
             claim_button = InlineKeyboardButton(
                 text=button,
-                url=f"{WEBAPP_URL}/?claim={check_id}",
+                url=claim_url,
             )
         else:
             claim_button = InlineKeyboardButton(
@@ -484,7 +521,6 @@ async def check(m: Message):
                 ),
             )
 
-        # Удаляем исходную команду.
         await delete_context_message(m)
 
     except ValueError as e:
@@ -517,7 +553,9 @@ async def claim(c: CallbackQuery):
 
         amount = row["amount"]
 
-        await c.answer(f"Получено: {amount} GRAM!")
+        await c.answer(
+            f"Получено: {amount} GRAM!"
+        )
 
         claimed_label = (
             f"Получено: {amount} GRAM"
@@ -544,9 +582,13 @@ async def claim(c: CallbackQuery):
             pass
 
     except ValueError as e:
-        await c.answer(str(e), show_alert=True)
+        await c.answer(
+            str(e),
+            show_alert=True,
+        )
 
 
+# ALREADY CLAIMED
 @dp.callback_query(F.data == "claimed")
 async def already_claimed(c: CallbackQuery):
     await c.answer(
